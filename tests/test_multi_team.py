@@ -327,3 +327,21 @@ class TestAdminTeamPickers:
         body = client.post('/save_config', json={
             'nfl_team': 'chiefs', 'nfl_teams': ['chiefs']}).get_json()
         assert body['reboot_required'] is False
+
+
+class TestAdminGroupsBasketballByConference:
+    def test_every_pack_is_offered_under_its_conference(self, client):
+        import re
+        from teams import NCAAB_TEAMS
+        html = client.get('/admin').get_data(as_text=True)
+        groups = re.findall(
+            r'<details class="team-group" data-conference="([^"]+)">(.*?)</details>',
+            html, re.S)
+        assert [name for name, _ in groups] == [
+            'BIG TEN', 'SEC', 'ACC', 'BIG 12', 'BIG EAST']
+        for name, body in groups:
+            offered = set(re.findall(
+                r'type="checkbox" name="ncaab_teams" value="([^"]+)"', body))
+            expected = {slug for slug, pack in NCAAB_TEAMS.items()
+                        if pack.conference_name == name}
+            assert offered == expected, name

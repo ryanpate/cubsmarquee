@@ -282,6 +282,15 @@ DEFAULT_CONFIG = {
 }
 
 
+def _ncaab_by_conference():
+    """College basketball packs grouped by conference for the admin
+    picker, conferences in the order teams.py first names them."""
+    groups = {}
+    for slug, pack in NCAAB_TEAMS.items():
+        groups.setdefault(pack.conference_name, {})[slug] = pack
+    return groups
+
+
 def _normalize_team_lists(config):
     """Rewrite the per-sport team lists as teams.py reads them: known
     teams only, no repeats, main team first. Done on load as well as on
@@ -581,6 +590,10 @@ HTML_TEMPLATE = """
             cursor: pointer;
             font-weight: 600;
         }
+        .team-group { border: 1px solid var(--line); border-radius: 8px; margin-top: 6px; }
+        .team-group > summary { padding: 8px 12px; cursor: pointer; font-weight: 600; }
+        .team-group > .team-grid { padding: 4px 10px 10px; }
+        .team-group-count { font-weight: 400; color: #667; }
         .team-option input { position: absolute; opacity: 0; pointer-events: none; }
         .team-option:has(input:checked) { border-color: var(--accent); background: #f5f7fb; }
         .team-option:has(input:focus-visible) { outline: 2px solid var(--accent); }
@@ -832,15 +845,20 @@ HTML_TEMPLATE = """
                         <strong>College basketball teams</strong>
                         {{ help("The college teams shown on the basketball screens: games, rankings, conference standings, news and trivia. Pick one or more; each team gets its own screens in turn. The scoreboard needs a restart after you change this.") }}
                     </div>
-                    <div class="team-grid">
-                    {% for slug, t in ncaab_teams.items() %}
-                        <label class="team-option">
-                            <input type="checkbox" name="ncaab_teams" value="{{ slug }}">
-                            <img src="/ncaab_logo/{{ slug }}" alt="">
-                            <span>{{ t.name }}</span>
-                        </label>
+                    {% for conference, packs in ncaab_conferences.items() %}
+                    <details class="team-group" data-conference="{{ conference }}">
+                        <summary>{{ conference }} <span class="team-group-count"></span></summary>
+                        <div class="team-grid">
+                        {% for slug, t in packs.items() %}
+                            <label class="team-option">
+                                <input type="checkbox" name="ncaab_teams" value="{{ slug }}">
+                                <img src="/ncaab_logo/{{ slug }}" alt="" loading="lazy">
+                                <span>{{ t.name }}</span>
+                            </label>
+                        {% endfor %}
+                        </div>
+                    </details>
                     {% endfor %}
-                    </div>
                     <div id="ncaab_team_priority" style="display: none; margin-top: 10px;">
                         <div class="label-line">
                             <strong>If two basketball games are on at once, show</strong>
@@ -1264,6 +1282,14 @@ HTML_TEMPLATE = """
             }
             document.getElementById(`${sport}_team_priority`).style.display =
                 chosen.length > 1 ? '' : 'none';
+            // Conference groups say how many of their teams are ticked
+            document.querySelectorAll('.team-group').forEach(group => {
+                const ticked = group.querySelectorAll(`input[name="${sport}_teams"]:checked`).length;
+                if (!group.querySelector(`input[name="${sport}_teams"]`)) return;
+                group.querySelector('.team-group-count').textContent =
+                    ticked ? `(${ticked} chosen)` : '';
+                if (!changed && ticked) group.open = true;
+            });
         }
 
         // ---- Help pop-ups: hover, focus or tap any "?" button ----
@@ -2058,6 +2084,7 @@ def admin():
         teams=TEAMS,
         nfl_teams=NFL_TEAMS,
         ncaab_teams=NCAAB_TEAMS,
+        ncaab_conferences=_ncaab_by_conference(),
         active_team=get_active_team(config),
         team_default_messages=DEFAULT_CUSTOM_MESSAGES,
         non_default_off_keys=NON_DEFAULT_OFF_KEYS
