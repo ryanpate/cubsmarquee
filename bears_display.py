@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Any
 from scoreboard_config import (
     Colors, Fonts, GameConfig, RGBColor, get_scroll_delay, load_user_config)
 from retry import retry_http_request
-from teams import get_active_nfl_team
+from teams import NFLTeamPack, get_active_nfl_team
 
 if TYPE_CHECKING:
     from scoreboard_manager import ScoreboardManager
@@ -189,9 +189,11 @@ TAKEOVER_MAX_SECONDS = 6 * 60 * 60
 
 
 class BearsDisplay:
-    """Handles NFL game information display for the configured team"""
+    """Handles NFL game information display for one team: the one
+    passed in, or the configured main team"""
 
-    def __init__(self, scoreboard_manager: ScoreboardManager) -> None:
+    def __init__(self, scoreboard_manager: ScoreboardManager,
+                 nfl_team: NFLTeamPack | None = None) -> None:
         """Initialize Bears display"""
         self.manager = scoreboard_manager
         self.bears_data: dict[str, Any] | None = None
@@ -199,9 +201,10 @@ class BearsDisplay:
         self.update_interval: int = GameConfig.SCHEDULE_UPDATE_INTERVAL
         self.live_update_interval: int = GameConfig.LIVE_SCORE_UPDATE_INTERVAL
 
-        # Team pack drives all theming; default (missing/unknown key) is
-        # the Bears, so existing boards render exactly as before.
-        self.nfl_team = get_active_nfl_team()
+        # Team pack drives all theming; with none passed in, the default
+        # (missing/unknown key) is the Bears, so existing boards render
+        # exactly as before.
+        self.nfl_team = nfl_team or get_active_nfl_team()
         self.schedule_url = (
             'https://site.api.espn.com/apis/site/v2/sports/football/nfl/'
             f'teams/{self.nfl_team.espn_slug}/schedule')
