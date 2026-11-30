@@ -269,7 +269,7 @@ def test_ncaab_logo_route(client):
     assert resp.status_code == 200
     assert resp.mimetype == 'image/png'
     assert client.get('/ncaab_logo/kentucky').status_code == 200
-    assert client.get('/ncaab_logo/duke').status_code == 404
+    assert client.get('/ncaab_logo/gonzaga').status_code == 404
 
 
 def test_save_config_round_trips_ncaab_team(client):
