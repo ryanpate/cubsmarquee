@@ -441,11 +441,17 @@ class CollegeBasketballDisplay:
         self.ACCENT: RGBColor = self.team.accent_color
         self.TEXT_WHITE: RGBColor = Colors.WHITE
         self.TEXT_GRAY: RGBColor = (170, 170, 170)
-        # Red text sinks into a red background (Indiana), so a loss and
-        # a drop in the poll are drawn in amber there instead
+        # Red text sinks into a red background (Indiana) and reads as the
+        # team's own colour beside a red highlight (Rutgers), so a loss
+        # and a drop in the poll are drawn in amber for those packs
         r, g, b = self.PRIMARY
+        accent_r, accent_g, accent_b = self.ACCENT
         self.LOSS_RED: RGBColor = (
-            (255, 170, 40) if r > max(g, b) + 60 else (220, 60, 60))
+            (255, 170, 40)
+            if (r > max(g, b) + 60
+                # A true red only: Illinois orange keeps its red losses
+                or accent_r > 3 * max(accent_g, accent_b))
+            else (220, 60, 60))
         self.UP_GREEN: RGBColor = (60, 210, 90)
 
         self.schedule: dict[str, Any] | None = None

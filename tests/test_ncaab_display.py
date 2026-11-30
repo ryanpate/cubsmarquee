@@ -888,6 +888,15 @@ class TestPack:
         assert green > 120  # amber, not red-on-crimson
         assert loss_colour('illini') == (220, 60, 60)
 
+    def test_loss_colour_is_not_red_when_the_highlight_colour_is_red(
+            self, monkeypatch):
+        # Rutgers and Ohio State highlight in scarlet on a dark background;
+        # a red 'LOSS' beside that would read as the team's own colour
+        from teams import NCAAB_TEAMS
+        for slug in ('rutgers', 'ohio_state'):
+            display = nd.CollegeBasketballDisplay(Mock(), NCAAB_TEAMS[slug])
+            assert display.LOSS_RED[1] > 120, slug
+
     def test_win_banner_fits_the_panel_for_every_pack(self):
         from scoreboard_config import Fonts
         from teams import NCAAB_TEAMS
