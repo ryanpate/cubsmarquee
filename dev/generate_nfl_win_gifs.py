@@ -23,16 +23,29 @@ GLYPHS = {
     'A': ['010', '101', '111', '101', '101'],
     'B': ['110', '101', '110', '101', '110'],
     'C': ['011', '100', '100', '100', '011'],
+    'D': ['110', '101', '101', '101', '110'],
     'E': ['111', '100', '110', '100', '111'],
     'F': ['111', '100', '110', '100', '100'],
+    'G': ['011', '100', '101', '101', '011'],
     'H': ['101', '101', '111', '101', '101'],
     'I': ['111', '010', '010', '010', '111'],
+    'J': ['001', '001', '001', '101', '010'],
+    'K': ['101', '101', '110', '101', '101'],
+    'L': ['100', '100', '100', '100', '111'],
+    'M': ['101', '111', '111', '101', '101'],
     'N': ['101', '111', '111', '111', '101'],
     'O': ['111', '101', '101', '101', '111'],
+    'P': ['110', '101', '110', '100', '100'],
     'R': ['110', '101', '110', '101', '101'],
     'S': ['011', '100', '010', '001', '110'],
+    'T': ['111', '010', '010', '010', '010'],
+    'U': ['101', '101', '101', '101', '111'],
+    'V': ['101', '101', '101', '101', '010'],
     'W': ['101', '101', '111', '111', '101'],
+    'X': ['101', '101', '010', '101', '101'],
     'Y': ['101', '101', '010', '010', '010'],
+    '4': ['101', '101', '111', '001', '001'],
+    '9': ['111', '101', '111', '001', '111'],
     '!': ['010', '010', '010', '000', '010'],
     ' ': ['000', '000', '000', '000', '000'],
 }
@@ -77,13 +90,22 @@ def build_frame(pack, logo, frame_index, rng):
         y = rng.randrange(3, 45)
         pixels[x, y] = pack.accent_color if rng.random() < 0.5 else WHITE
 
+    # '{TEAM} WIN!' on one line when it fits (12 characters at this
+    # size), else the name over 'WIN!' with the logo nudged up a row
+    name = pack.short_name.upper()
+    one_line = len(name) + 5 <= 12
+
     # Team logo centered near the top (source PNGs are 20x20 RGBA)
     logo_x = (SIZE[0] - logo.width) // 2
-    img.paste(logo, (logo_x, 4), logo)
+    img.paste(logo, (logo_x, 4 if one_line else 3), logo)
 
-    # '{TEAM} WIN!' alternating white/accent for a flash effect
+    # Alternating white/accent for a flash effect
     text_color = WHITE if frame_index % 2 == 0 else pack.accent_color
-    draw_text(img.load(), f'{pack.short_name.upper()} WIN!', 30, text_color)
+    if one_line:
+        draw_text(img.load(), f'{name} WIN!', 30, text_color)
+    else:
+        draw_text(img.load(), name, 24, text_color)
+        draw_text(img.load(), 'WIN!', 35, text_color)
     return img
 
 

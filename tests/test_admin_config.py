@@ -89,7 +89,7 @@ def test_nfl_logo_route(client):
     resp = client.get('/nfl_logo/chiefs')
     assert resp.status_code == 200
     assert resp.mimetype == 'image/png'
-    assert client.get('/nfl_logo/packers').status_code == 404
+    assert client.get('/nfl_logo/sharks').status_code == 404
 
 
 def test_save_config_round_trips_nfl_team(client):

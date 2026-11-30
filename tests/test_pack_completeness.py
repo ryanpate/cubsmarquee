@@ -88,3 +88,38 @@ class TestNflCelebrationGifs:
                 except EOFError:
                     pass
                 assert frames >= 2, f'{pack.celebration_path} is not animated'
+
+
+class TestEveryNflTeamHasAPack:
+    def test_one_pack_per_team(self):
+        assert sorted(p.abbrev for p in NFL_TEAMS.values()) == sorted(NFL_ABBREVS)
+        for pack in NFL_TEAMS.values():
+            assert pack.espn_slug == pack.abbrev.lower()
+            assert pack.logo_path == f'./logos/nfl/{pack.abbrev}.png'
+
+    def test_every_pack_names_its_division(self):
+        from teams import NFL_DIVISIONS
+        assert len(NFL_DIVISIONS) == 8
+        for division in NFL_DIVISIONS:
+            members = [p for p in NFL_TEAMS.values() if p.division == division]
+            assert len(members) == 4, division
+
+    def test_header_fits_the_panel(self):
+        # The sweater header falls back to the 5px font, 19 characters wide
+        for pack in NFL_TEAMS.values():
+            assert len(pack.header_name) <= 19, pack.header_name
+
+    def test_score_flash_fits_the_panel(self):
+        from bears_display import celebration_message, score_flash_font
+        for pack in NFL_TEAMS.values():
+            for delta in (7, 3, 2, 1):
+                message = celebration_message(delta, pack.short_name.upper())
+                _font, char_width = score_flash_font(message)
+                assert len(message) * char_width <= 96, message
+
+    def test_news_feed_is_the_teams_own_site(self):
+        for pack in NFL_TEAMS.values():
+            assert pack.news_rss_url.startswith('https://www.'), pack.slug
+            assert pack.news_rss_url.endswith('/rss/news'), pack.slug
+            assert pack.short_name.upper() in pack.news_keywords or \
+                pack.name.upper().split()[-1] in pack.news_keywords, pack.slug

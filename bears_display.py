@@ -155,6 +155,14 @@ def celebration_message(delta: int, team_name: str = 'BEARS') -> str:
     return f'{team_name} SCORE!'
 
 
+def score_flash_font(message: str) -> tuple[str, int]:
+    """Font and character width for the scoring flash: the usual small
+    bold, or tiny when the text ('COMMANDERS SCORE!') would run off"""
+    if len(message) * Fonts.CHAR_WIDTH_SMALL <= 96:
+        return 'small_bold', Fonts.CHAR_WIDTH_SMALL
+    return 'tiny_bold', Fonts.CHAR_WIDTH_TINY
+
+
 def format_kickoff_time(dt) -> str:
     """Kickoff time in Central, with 12:00 PM shown as NOON"""
     if dt.hour == 12 and dt.minute == 0:
@@ -861,13 +869,14 @@ class BearsDisplay:
     def _play_scoring_celebration(self, delta):
         """Flash a scoring message for ~4 seconds when the Bears score"""
         message = celebration_message(delta, self.nfl_team.short_name.upper())
-        x = max(0, (96 - len(message) * Fonts.CHAR_WIDTH_SMALL) // 2)
+        font, char_width = score_flash_font(message)
+        x = max(0, (96 - len(message) * char_width) // 2)
 
         for i in range(8):
             self.manager.clear_canvas()
             self._draw_sweater_header()
             color = self.ACCENT if i % 2 == 0 else self.TEXT_WHITE
-            self.manager.draw_text('small_bold', x, 32, color, message)
+            self.manager.draw_text(font, x, 32, color, message)
             self.manager.swap_canvas()
             time.sleep(0.5)
 

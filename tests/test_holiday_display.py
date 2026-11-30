@@ -179,7 +179,9 @@ class TestDisplay:
             display, 'draw_band',
             lambda holiday, tick, fact, scroll_x: order.append('band'))
         monkeypatch.setattr(hd.GameConfig, 'HOLIDAY_CARD_SECONDS', 0.05)
-        assert display.display_holiday(0.15) is True
+        # The card frame sleeps 0.1 s; 0.15 left only 50 ms for the first
+        # band frame and failed whenever the machine was busy
+        assert display.display_holiday(0.4) is True
         assert order[0] == 'card' and order[-1] == 'band'
         assert order == sorted(order, key=lambda name: name != 'card')
 

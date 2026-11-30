@@ -194,7 +194,7 @@ class TestGetActiveNflTeam:
 
     def test_unknown_slug_falls_back_to_bears(self):
         from teams import get_active_nfl_team
-        assert get_active_nfl_team({'nfl_team': 'packers'}).slug == 'bears'
+        assert get_active_nfl_team({'nfl_team': 'sharks'}).slug == 'bears'
 
     def test_none_config_uses_load_user_config(self, monkeypatch):
         import teams
@@ -207,7 +207,8 @@ class TestGetActiveNflTeam:
 class TestNflPackValues:
     def test_all_packs_present(self):
         from teams import NFL_TEAMS, DEFAULT_NFL_TEAM_SLUG
-        assert set(NFL_TEAMS) == {'bears', 'chiefs', 'cowboys'}
+        assert len(NFL_TEAMS) == 32
+        assert {'bears', 'chiefs', 'cowboys', 'packers', '49ers'} <= set(NFL_TEAMS)
         assert DEFAULT_NFL_TEAM_SLUG == 'bears'
 
     def test_slug_matches_dict_key(self):

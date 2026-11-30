@@ -33,7 +33,7 @@ class TestTeamLists:
         from teams import get_active_nfl_teams
         packs = get_active_nfl_teams({
             'nfl_team': 'bears',
-            'nfl_teams': ['chiefs', 'packers', 'chiefs', 'bears']})
+            'nfl_teams': ['chiefs', 'sharks', 'chiefs', 'bears']})
         assert [p.slug for p in packs] == ['bears', 'chiefs']
 
     def test_a_list_that_is_not_a_list_is_ignored(self):
@@ -299,7 +299,7 @@ class TestAdminTeamPickers:
 
     def test_unknown_teams_are_not_saved(self, client):
         import wifi_config_server as wcs
-        client.post('/save_config', json={'nfl_teams': ['chiefs', 'packers']})
+        client.post('/save_config', json={'nfl_teams': ['chiefs', 'sharks']})
         assert wcs.load_config()['nfl_teams'] == ['bears', 'chiefs']
 
     def test_an_older_single_team_config_loads_as_a_list_of_one(
@@ -345,3 +345,19 @@ class TestAdminGroupsBasketballByConference:
             expected = {slug for slug, pack in NCAAB_TEAMS.items()
                         if pack.conference_name == name}
             assert offered == expected, name
+
+
+class TestAdminGroupsFootballByDivision:
+    def test_every_pack_is_offered_under_its_division(self, client):
+        import re
+        from teams import NFL_DIVISIONS, NFL_TEAMS
+        html = client.get('/admin').get_data(as_text=True)
+        groups = re.findall(
+            r'<details class="team-group" data-division="([^"]+)">(.*?)</details>',
+            html, re.S)
+        assert [name for name, _ in groups] == list(NFL_DIVISIONS)
+        for name, body in groups:
+            offered = set(re.findall(
+                r'type="checkbox" name="nfl_teams" value="([^"]+)"', body))
+            assert offered == {slug for slug, pack in NFL_TEAMS.items()
+                               if pack.division == name}, name
