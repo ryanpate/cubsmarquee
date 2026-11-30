@@ -28,7 +28,8 @@ from retry import retry_http_request
 from rss_fetch import fetch_feed, is_probably_english
 from scoreboard_config import (
     Colors, Fonts, GameConfig, RGBColor, get_scroll_delay, load_user_config)
-from teams import data_path_candidates, get_active_ncaab_team
+from teams import (
+    NCAABTeamPack, data_path_candidates, get_active_ncaab_team)
 
 if TYPE_CHECKING:
     from scoreboard_manager import ScoreboardManager
@@ -428,11 +429,13 @@ def page_count(row_count: int, per_page: int = ROWS_PER_PAGE) -> int:
 # --- Display --------------------------------------------------------------
 
 class CollegeBasketballDisplay:
-    """College basketball screens for the configured team"""
+    """College basketball screens for one team: the one passed in, or
+    the configured main team"""
 
-    def __init__(self, scoreboard_manager: ScoreboardManager) -> None:
+    def __init__(self, scoreboard_manager: ScoreboardManager,
+                 team: NCAABTeamPack | None = None) -> None:
         self.manager = scoreboard_manager
-        self.team = get_active_ncaab_team()
+        self.team = team or get_active_ncaab_team()
 
         self.PRIMARY: RGBColor = self.team.primary_color
         self.ACCENT: RGBColor = self.team.accent_color

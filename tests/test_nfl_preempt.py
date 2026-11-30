@@ -453,12 +453,9 @@ class TestPreemptGuard:
         path = tmp_path / 'config.json'
         path.write_text(json.dumps(config))
 
-        class _FakeBears:
-            def live_game(self_inner):
-                return {'id': '401'} if live else None
-
         class _FakeHandler:
-            bears_display = _FakeBears()
+            def live_nfl_display(self_inner):
+                return object() if live else None
 
         board = m.CubsScoreboard.__new__(m.CubsScoreboard)
         board.off_season_handler = _FakeHandler()
@@ -510,13 +507,10 @@ class TestPreemptDwell:
         sleeps = []
         clock = {'t': 1000.0}
 
-        class _FakeBears:
-            def display_bears_info(self_inner, loop_until_final=False):
+        class _FakeHandler:
+            def show_live_nfl(self_inner):
                 # Returns instantly, exactly like a failed schedule fetch
                 counts['display'] += 1
-
-        class _FakeHandler:
-            bears_display = _FakeBears()
 
             def display_off_season_content(self_inner):
                 raise AssertionError('off-season path must not be reached')
@@ -833,12 +827,9 @@ class TestIdleScreenTakeover:
         import main as m
         calls = []
 
-        class _FakeBears:
-            def display_bears_info(self_inner, **kwargs):
-                calls.append(kwargs)
-
         class _FakeHandler:
-            bears_display = _FakeBears()
+            def show_live_nfl(self_inner, **kwargs):
+                calls.append(kwargs)
 
             def nfl_fills_idle_screen(self_inner):
                 return fills
@@ -864,7 +855,6 @@ class TestIdleScreenTakeover:
     def test_nfl_game_shown_until_final_yielding_to_mlb(self, monkeypatch):
         board, calls = self._board(monkeypatch, fills=True)
         assert len(calls) == 1
-        assert calls[0]['loop_until_final'] is True
         assert calls[0]['yield_to'] == board.off_season_handler.mlb_game_active
         board.manager.get_schedule.assert_not_called()
 

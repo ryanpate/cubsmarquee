@@ -10,7 +10,9 @@ from PIL import Image
 from typing import TYPE_CHECKING, Any
 
 from scoreboard_config import Colors, GameConfig, DisplayConfig, RGBColor, get_scroll_delay, load_user_config, create_team_gradient_background
-from teams import get_active_team, get_active_nfl_team, apply_team_defaults, data_path_candidates
+from teams import (
+    get_active_team, get_active_nfl_teams, get_active_ncaab_teams,
+    apply_team_defaults, data_path_candidates)
 from rss_fetch import fetch_feed, is_probably_english
 from weather_display import WeatherDisplay
 from bears_display import BearsDisplay
@@ -51,13 +53,29 @@ class OffSeasonHandler:
     # basketball game are live at once and the two take turns.
     SHARED_LIVE_SECONDS = 90
 
+    # Displays for the second and later chosen teams of each sport, in
+    # priority order. bears_display and ncaab_display are always the main
+    # team, whose game holds the screen when two of a sport's teams play
+    # at once.
+    more_bears_displays: list[BearsDisplay] = []
+    more_ncaab_displays: list[CollegeBasketballDisplay] = []
+
     def __init__(self, scoreboard_manager: ScoreboardManager) -> None:
         """Initialize with reference to main scoreboard manager"""
         self.manager = scoreboard_manager
         self.team = get_active_team()
         self.weather_display: WeatherDisplay = WeatherDisplay(scoreboard_manager)
-        self.bears_display: BearsDisplay = BearsDisplay(scoreboard_manager)
-        self.ncaab_display: CollegeBasketballDisplay = CollegeBasketballDisplay(scoreboard_manager)
+        nfl_packs = get_active_nfl_teams()
+        ncaab_packs = get_active_ncaab_teams()
+        self.bears_display: BearsDisplay = BearsDisplay(
+            scoreboard_manager, nfl_packs[0])
+        self.more_bears_displays = [
+            BearsDisplay(scoreboard_manager, pack) for pack in nfl_packs[1:]]
+        self.ncaab_display: CollegeBasketballDisplay = (
+            CollegeBasketballDisplay(scoreboard_manager, ncaab_packs[0]))
+        self.more_ncaab_displays = [
+            CollegeBasketballDisplay(scoreboard_manager, pack)
+            for pack in ncaab_packs[1:]]
         self.pga_display: PGADisplay = PGADisplay(scoreboard_manager)
         self.bible_display: BibleDisplay = BibleDisplay(scoreboard_manager)
         self.newsmax_display: NewsmaxDisplay = NewsmaxDisplay(scoreboard_manager)
@@ -98,8 +116,11 @@ class OffSeasonHandler:
         self.last_bears_news_update: float | None = None
         self.bears_news_update_interval: int = GameConfig.NEWS_UPDATE_INTERVAL
 
-        # NFL pack drives the football news theming (colors, feed, prefix)
-        self.nfl_team = get_active_nfl_team()
+        # NFL pack drives the football news theming (colors, feed, prefix).
+        # With more than one team the rotation swaps it per team, parking
+        # each team's cached headlines here in between.
+        self.nfl_team = nfl_packs[0]
+        self._nfl_news_by_team: dict[str, tuple] = {}
         self.NFL_PRIMARY: RGBColor = self.nfl_team.primary_color
         self.NFL_ACCENT: RGBColor = self.nfl_team.accent_color
 
@@ -422,6 +443,20 @@ class OffSeasonHandler:
         # Return up to 12 news items
         return news_headlines[:12]
 
+    def _use_nfl_news_team(self, pack) -> None:
+        """Point the football news screen at another chosen team: its
+        colors, feed and header, and its own cached headlines."""
+        if pack is self.nfl_team:
+            return
+        self._nfl_news_by_team[self.nfl_team.slug] = (
+            self.bears_news, self.last_bears_news_update)
+        self.nfl_team = pack
+        self.NFL_PRIMARY = pack.primary_color
+        self.NFL_ACCENT = pack.accent_color
+        self._bears_sweater_bg = self._create_bears_sweater_background()
+        self.bears_news, self.last_bears_news_update = (
+            self._nfl_news_by_team.get(pack.slug, (None, None)))
+
     def _should_update_bears_news(self):
         """Check if Bears news needs updating"""
         if not self.bears_news or not self.last_bears_news_update:
@@ -452,7 +487,68 @@ class OffSeasonHandler:
         Schedule-driven rather than month-driven, so preseason games count
         exactly like regular season ones.
         """
-        return self.bears_display.has_game_within()
+        return any(d.has_game_within() for d in self._nfl_displays())
+
+    def _nfl_displays(self) -> list[BearsDisplay]:
+        """Every chosen NFL team's display, main team first"""
+        return [self.bears_display, *self.more_bears_displays]
+
+    def _ncaab_displays(self) -> list[CollegeBasketballDisplay]:
+        """Every chosen college basketball team's display, main team first"""
+        return [self.ncaab_display, *self.more_ncaab_displays]
+
+    def live_nfl_display(self) -> BearsDisplay | None:
+        """The display whose NFL game is live, or None. When two chosen
+        teams play at once the higher-priority one wins."""
+        return self._first_live(self._nfl_displays())
+
+    def live_ncaab_display(self) -> CollegeBasketballDisplay | None:
+        """Likewise for college basketball"""
+        return self._first_live(self._ncaab_displays())
+
+    @staticmethod
+    def _first_live(displays: list) -> Any:
+        for display in displays:
+            if display.live_game() is not None:
+                return display
+        return None
+
+    def show_live_nfl(self, yield_to=None, duration=None) -> None:
+        """Put the live NFL game on screen: until it is final, or for
+        `duration` seconds when given. See _show_live."""
+        self._show_live(self._nfl_displays(), 'display_bears_info',
+                        yield_to, duration)
+
+    def show_live_ncaab(self, yield_to=None, duration=None) -> None:
+        """Likewise for college basketball"""
+        self._show_live(self._ncaab_displays(), 'display_game_info',
+                        yield_to, duration)
+
+    def _show_live(self, displays: list, method: str, yield_to,
+                   duration) -> None:
+        """Show the highest-priority live game among `displays`.
+
+        A lower-priority team's game also gives way as soon as a
+        higher-priority team's game starts, on top of the caller's own
+        yield_to. With nothing live the main team's display is used, which
+        draws its own next-game card.
+        """
+        display = self._first_live(displays) or displays[0]
+        show = getattr(display, method)
+        if duration is not None:
+            show(duration=duration)
+            return
+        higher = displays[:displays.index(display)]
+        if not higher and yield_to is None:
+            show(loop_until_final=True)
+            return
+
+        def gives_way() -> bool:
+            if yield_to is not None and yield_to():
+                return True
+            return self._first_live(higher) is not None
+
+        show(loop_until_final=True, yield_to=gives_way)
 
     def _mlb_in_progress(self) -> bool:
         """True when the MLB game is actually underway.
@@ -513,7 +609,7 @@ class OffSeasonHandler:
         if not self.config.get('enable_bears', True):
             return False
         try:
-            if self.bears_display.live_game() is None:
+            if self.live_nfl_display() is None:
                 return False
         except Exception as e:
             print(f"NFL live check failed: {e}")
@@ -529,7 +625,7 @@ class OffSeasonHandler:
         if not self.config.get('nfl_preempt_mlb', False):
             return False
         try:
-            return self.bears_display.live_game() is not None
+            return self.live_nfl_display() is not None
         except Exception as e:
             print(f"NFL takeover check failed: {e}")
             return False
@@ -542,20 +638,20 @@ class OffSeasonHandler:
         if (not self.config.get('enable_bears', True)
                 or self.config.get('nfl_preempt_mlb', False)):
             return False
-        return self.bears_display.live_game() is not None
+        return self.live_nfl_display() is not None
 
     def _is_basketball_season(self) -> bool:
-        """College basketball season is whatever the team's schedule says,
+        """College basketball season is whatever the teams' schedules say,
         so exhibitions and the NCAA tournament count without a date range."""
-        return self.ncaab_display.has_game_within()
+        return any(d.has_game_within() for d in self._ncaab_displays())
 
     def _ncaab_live(self) -> bool:
-        """True when the basketball game screen is enabled and the team
-        is playing right now. Any failure reads as not live."""
+        """True when the basketball game screen is enabled and a chosen
+        team is playing right now. Any failure reads as not live."""
         if not self.config.get('enable_ncaab', True):
             return False
         try:
-            return self.ncaab_display.live_game() is not None
+            return self.live_ncaab_display() is not None
         except Exception as e:
             print(f"College basketball live check failed: {e}")
             return False
@@ -566,7 +662,8 @@ class OffSeasonHandler:
         if not self.config.get('enable_ncaab', True):
             return False
         try:
-            return self.ncaab_display._get_todays_game() is not None
+            return any(d._get_todays_game() is not None
+                       for d in self._ncaab_displays())
         except Exception:
             return False
 
@@ -636,9 +733,8 @@ class OffSeasonHandler:
                         print("Live NFL and college basketball games - "
                               "alternating")
                         started = time.time()
-                        self.bears_display.display_bears_info(
-                            duration=self.SHARED_LIVE_SECONDS)
-                        self.ncaab_display.display_game_info(
+                        self.show_live_nfl(duration=self.SHARED_LIVE_SECONDS)
+                        self.show_live_ncaab(
                             duration=self.SHARED_LIVE_SECONDS)
                         time.sleep(max(0, self.NFL_LIVE_MIN_SECONDS
                                        - (time.time() - started)))
@@ -649,12 +745,9 @@ class OffSeasonHandler:
                         # Only on a basketball game day is there a tip-off
                         # to hand half the screen time to
                         if self._ncaab_plays_today():
-                            self.bears_display.display_bears_info(
-                                loop_until_final=True,
-                                yield_to=self._ncaab_live)
+                            self.show_live_nfl(yield_to=self._ncaab_live)
                         else:
-                            self.bears_display.display_bears_info(
-                                loop_until_final=True)
+                            self.show_live_nfl()
                         time.sleep(max(0, self.NFL_LIVE_MIN_SECONDS
                                        - (time.time() - started)))
                         continue
@@ -662,8 +755,7 @@ class OffSeasonHandler:
                         print("Live college basketball game - showing it "
                               "until final")
                         started = time.time()
-                        self.ncaab_display.display_game_info(
-                            loop_until_final=True,
+                        self.show_live_ncaab(
                             yield_to=lambda: (self._off_season_nfl_live()
                                               or self._nfl_takeover_pending()))
                         time.sleep(max(0, self.NFL_LIVE_MIN_SECONDS
@@ -824,7 +916,10 @@ class OffSeasonHandler:
 
         # Display NFL info if it's football season and enabled
         bears_enabled = self.config.get('enable_bears', True)
-        if self._is_football_season() and bears_enabled:
+        # One game screen per chosen team that is in season
+        nfl_in_season = [d for d in self._nfl_displays()
+                         if d.has_game_within()] if bears_enabled else []
+        if nfl_in_season:
             # MLB owns the day while its game is actually underway, so the
             # NFL slot drops to an upcoming-game card instead of live scores.
             force_scheduled = (
@@ -834,56 +929,62 @@ class OffSeasonHandler:
                 print("MLB game in progress - showing NFL game as scheduled")
             else:
                 print("Displaying Bears info (football season)...")
-            try:
-                self.bears_display.display_bears_info(
-                    duration=self.rotation_schedule['bears'] * 60,
-                    force_scheduled=force_scheduled
-                )
-                print("Bears display finished")
-            except Exception as e:
-                print(f"Error in Bears display: {e}")
-                import traceback
-                traceback.print_exc()
-            if _tick():
-                return
+            for nfl_display in nfl_in_season:
+                try:
+                    nfl_display.display_bears_info(
+                        duration=self.rotation_schedule['bears'] * 60,
+                        force_scheduled=force_scheduled
+                    )
+                    print("Bears display finished")
+                except Exception as e:
+                    print(f"Error in Bears display: {e}")
+                    import traceback
+                    traceback.print_exc()
+                if _tick():
+                    return
         else:
-            if not self._is_football_season():
+            if bears_enabled:
                 print("Skipping Bears display (not football season)")
             else:
                 print("Skipping Bears display (disabled in config)")
 
         def _basketball_segment(name, config_key, show):
-            """Run one college basketball segment when it is enabled and
-            in season. `show` returns False when it drew nothing, which
-            skips the interstitial. Returns True to abort the rotation."""
+            """Run one college basketball segment, once per chosen team
+            in season, when it is enabled. `show` is given the team's
+            display and returns False when it drew nothing, which skips
+            the interstitial. Returns True to abort the rotation."""
             if not self.config.get(config_key, True):
                 print(f"Skipping basketball {name} (disabled in config)")
                 return False
-            if not basketball_season:
+            if not ncaab_in_season:
                 print(f"Skipping basketball {name} (not basketball season)")
                 return False
             print(f"Displaying college basketball {name}...")
-            try:
-                drew = show()
-            except Exception as e:
-                print(f"Error in basketball {name} display: {e}")
-                import traceback
-                traceback.print_exc()
-                drew = False
-            return drew is not False and _tick()
+            for ncaab_display in ncaab_in_season:
+                try:
+                    drew = show(ncaab_display)
+                except Exception as e:
+                    print(f"Error in basketball {name} display: {e}")
+                    import traceback
+                    traceback.print_exc()
+                    drew = False
+                if drew is not False and _tick():
+                    return True
+            return False
 
-        # One schedule lookup covers all five basketball segments
+        # One schedule lookup per team covers all five basketball segments
         try:
-            basketball_season = self._is_basketball_season()
+            ncaab_in_season = [d for d in self._ncaab_displays()
+                               if d.has_game_within()]
         except Exception as e:
             print(f"Basketball season check failed: {e}")
-            basketball_season = False
+            ncaab_in_season = []
 
         # College basketball game: next-game card, or game day. Another
         # sport's live game owns the day, so this drops to the upcoming
         # card rather than competing live scores.
-        if _basketball_segment('game', 'enable_ncaab', lambda: (
-                self.ncaab_display.display_game_info(
+        if _basketball_segment('game', 'enable_ncaab', lambda display: (
+                display.display_game_info(
                     duration=self.rotation_schedule['ncaab'] * 60,
                     force_scheduled=self._mlb_in_progress()))):
             return
@@ -927,28 +1028,33 @@ class OffSeasonHandler:
         bears_news_enabled = self.config.get('enable_bears_news', True)
         if bears_news_enabled:
             print("Displaying Bears breaking news...")
-            try:
-                self.display_bears_news(
-                    duration=self.rotation_schedule['bears_news'] * 60
-                )
-                print("Bears news display finished")
-            except Exception as e:
-                print(f"Error in Bears news display: {e}")
-                import traceback
-                traceback.print_exc()
-            if _tick():
-                return
+            nfl_displays = self._nfl_displays()
+            for nfl_display in nfl_displays:
+                try:
+                    # A single-team board never leaves its one team
+                    if len(nfl_displays) > 1:
+                        self._use_nfl_news_team(nfl_display.nfl_team)
+                    self.display_bears_news(
+                        duration=self.rotation_schedule['bears_news'] * 60
+                    )
+                    print("Bears news display finished")
+                except Exception as e:
+                    print(f"Error in Bears news display: {e}")
+                    import traceback
+                    traceback.print_exc()
+                if _tick():
+                    return
         else:
             print("Skipping Bears news (disabled in config)")
 
         # College basketball rankings (team poll card + AP Top 25) and
         # conference standings
-        if _basketball_segment('rankings', 'enable_ncaab_rankings', lambda: (
-                self.ncaab_display.display_rankings(
+        if _basketball_segment('rankings', 'enable_ncaab_rankings', lambda display: (
+                display.display_rankings(
                     duration=self.rotation_schedule['ncaab_rankings'] * 60))):
             return
-        if _basketball_segment('standings', 'enable_ncaab_standings', lambda: (
-                self.ncaab_display.display_standings(
+        if _basketball_segment('standings', 'enable_ncaab_standings', lambda display: (
+                display.display_standings(
                     duration=self.rotation_schedule['ncaab_standings'] * 60))):
             return
 
@@ -1148,12 +1254,12 @@ class OffSeasonHandler:
             print("Skipping Cubs history (disabled in config)")
 
         # College basketball news and program facts
-        if _basketball_segment('news', 'enable_ncaab_news', lambda: (
-                self.ncaab_display.display_news(
+        if _basketball_segment('news', 'enable_ncaab_news', lambda display: (
+                display.display_news(
                     duration=self.rotation_schedule['ncaab_news'] * 60))):
             return
-        if _basketball_segment('facts', 'enable_ncaab_facts', lambda: (
-                self.ncaab_display.display_facts(
+        if _basketball_segment('facts', 'enable_ncaab_facts', lambda display: (
+                display.display_facts(
                     duration=self.rotation_schedule['ncaab_facts'] * 60))):
             return
 

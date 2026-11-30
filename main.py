@@ -145,8 +145,7 @@ class CubsScoreboard:
                             "NFL takes over the display")
                         self.manager.set_status('NFL game')
                         started = time.time()
-                        self.off_season_handler.bears_display.display_bears_info(
-                            loop_until_final=True)
+                        self.off_season_handler.show_live_nfl()
                         if is_shutdown_requested():
                             break
                         # display_bears_info has early returns that draw
@@ -255,8 +254,7 @@ class CubsScoreboard:
             return False
 
         try:
-            return (self.off_season_handler.bears_display.live_game()
-                    is not None)
+            return self.off_season_handler.live_nfl_display() is not None
         except Exception as e:
             logger.error(f"NFL preempt check failed: {e}")
             return False
@@ -291,8 +289,7 @@ class CubsScoreboard:
                 logger.info("NFL game live and no MLB game on - showing NFL game")
                 self.manager.set_status('NFL game')
                 started = time.time()
-                self.off_season_handler.bears_display.display_bears_info(
-                    loop_until_final=True,
+                self.off_season_handler.show_live_nfl(
                     yield_to=self.off_season_handler.mlb_game_active)
                 # Same floor as the nfl_preempt_mlb branch in run(): the
                 # call can return at once without drawing anything
@@ -307,8 +304,7 @@ class CubsScoreboard:
                             "on - showing basketball game")
                 self.manager.set_status('College basketball game')
                 started = time.time()
-                self.off_season_handler.ncaab_display.display_game_info(
-                    loop_until_final=True,
+                self.off_season_handler.show_live_ncaab(
                     yield_to=self.off_season_handler.mlb_game_active)
                 self._sleep_interruptibly(
                     NFL_PREEMPT_MIN_SECONDS - (time.time() - started))

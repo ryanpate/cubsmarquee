@@ -419,20 +419,50 @@ NCAAB_TEAMS: dict[str, NCAABTeamPack] = {
 }
 
 
-def get_active_ncaab_team(config: dict | None = None) -> NCAABTeamPack:
-    """Resolve the active college basketball pack from config"""
+def _active_packs(config: dict | None, packs: dict, main_key: str,
+                  list_key: str, default_slug: str) -> list:
+    """The chosen packs for one sport, main team first.
+
+    main_key names the main team: the only one on a single-team board,
+    and the one whose game holds the screen when two play at once.
+    list_key optionally adds more teams, kept in their listed order.
+    Unknown and repeated slugs are dropped.
+    """
     if config is None:
         config = load_user_config()
-    slug = config.get('ncaab_team', DEFAULT_NCAAB_TEAM_SLUG)
-    return NCAAB_TEAMS.get(slug, NCAAB_TEAMS[DEFAULT_NCAAB_TEAM_SLUG])
+    main = config.get(main_key, default_slug)
+    if main not in packs:
+        main = default_slug
+    listed = config.get(list_key)
+    if not isinstance(listed, list):
+        listed = []
+    slugs = [main]
+    for slug in listed:
+        if slug in packs and slug not in slugs:
+            slugs.append(slug)
+    return [packs[slug] for slug in slugs]
+
+
+def get_active_ncaab_teams(config: dict | None = None) -> list[NCAABTeamPack]:
+    """Every chosen college basketball pack, main team first"""
+    return _active_packs(config, NCAAB_TEAMS, 'ncaab_team', 'ncaab_teams',
+                         DEFAULT_NCAAB_TEAM_SLUG)
+
+
+def get_active_nfl_teams(config: dict | None = None) -> list[NFLTeamPack]:
+    """Every chosen NFL pack, main team first"""
+    return _active_packs(config, NFL_TEAMS, 'nfl_team', 'nfl_teams',
+                         DEFAULT_NFL_TEAM_SLUG)
+
+
+def get_active_ncaab_team(config: dict | None = None) -> NCAABTeamPack:
+    """Resolve the main college basketball pack from config"""
+    return get_active_ncaab_teams(config)[0]
 
 
 def get_active_nfl_team(config: dict | None = None) -> NFLTeamPack:
-    """Resolve the active NFL pack from config (or the user config file)"""
-    if config is None:
-        config = load_user_config()
-    slug = config.get('nfl_team', DEFAULT_NFL_TEAM_SLUG)
-    return NFL_TEAMS.get(slug, NFL_TEAMS[DEFAULT_NFL_TEAM_SLUG])
+    """Resolve the main NFL pack from config (or the user config file)"""
+    return get_active_nfl_teams(config)[0]
 
 
 def get_active_team(config: dict | None = None) -> TeamPack:

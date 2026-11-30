@@ -15,6 +15,7 @@ from scoreboard_config import DisplayConfig, PREVIEW_FILE_PATH
 from teams import (
     TEAMS, DEFAULT_TEAM_SLUG, NON_DEFAULT_OFF_KEYS, DEFAULT_CUSTOM_MESSAGES,
     apply_team_defaults, get_active_team, NFL_TEAMS, DEFAULT_NFL_TEAM_SLUG,
+    get_active_nfl_teams, get_active_ncaab_teams,
     NCAAB_TEAMS, DEFAULT_NCAAB_TEAM_SLUG)
 
 app = Flask(__name__)
@@ -157,6 +158,8 @@ REBOOT_REQUIRED_KEYS = {
     'team',
     'nfl_team',
     'ncaab_team',
+    'nfl_teams',
+    'ncaab_teams',
     'panel_version',
     'hardware_mapping',
     'gpio_slowdown',
@@ -208,6 +211,10 @@ DEFAULT_CONFIG = {
         'team': DEFAULT_TEAM_SLUG,
         'nfl_team': DEFAULT_NFL_TEAM_SLUG,
         'ncaab_team': DEFAULT_NCAAB_TEAM_SLUG,
+        # Every chosen team per sport, main team (the key above) first.
+        # Empty means just the main team; _normalize_team_lists fills it in.
+        'nfl_teams': [],
+        'ncaab_teams': [],
         'zip_code': '',
         'weather_api_key': '',
         'custom_message': 'GO CUBS GO! SEE YOU NEXT SEASON!',
@@ -275,6 +282,14 @@ DEFAULT_CONFIG = {
 }
 
 
+def _normalize_team_lists(config):
+    """Rewrite the per-sport team lists as teams.py reads them: known
+    teams only, no repeats, main team first. Done on load as well as on
+    save so an older single-team config compares equal to its re-save."""
+    config['nfl_teams'] = [p.slug for p in get_active_nfl_teams(config)]
+    config['ncaab_teams'] = [p.slug for p in get_active_ncaab_teams(config)]
+
+
 def load_config():
     """Load configuration from JSON file"""
     default_config = dict(DEFAULT_CONFIG)
@@ -288,6 +303,7 @@ def load_config():
     except Exception as e:
         print(f"Error loading config: {e}")
 
+    _normalize_team_lists(default_config)
     return default_config
 
 
@@ -784,31 +800,61 @@ HTML_TEMPLATE = """
                     </div>
 
                     <div class="label-line" style="margin-top: 18px;">
-                        <strong>Football team</strong>
-                        {{ help("The NFL team used for the football game and football news screens. The scoreboard needs a restart after you change this.") }}
+                        <strong>Football teams</strong>
+                        {{ help("The NFL teams shown on the football game and football news screens. Pick one or more; each team gets its own screens in turn. The scoreboard needs a restart after you change this.") }}
                     </div>
                     <div class="team-grid">
                     {% for slug, t in nfl_teams.items() %}
                         <label class="team-option">
-                            <input type="radio" name="nfl_team" value="{{ slug }}">
+                            <input type="checkbox" name="nfl_teams" value="{{ slug }}">
                             <img src="/nfl_logo/{{ slug }}" alt="">
                             <span>{{ t.name }}</span>
                         </label>
                     {% endfor %}
                     </div>
+                    <div id="nfl_team_priority" style="display: none; margin-top: 10px;">
+                        <div class="label-line">
+                            <strong>If two football games are on at once, show</strong>
+                            {{ help("When more than one of your football teams is playing at the same time, this team's game stays on screen. The other game is shown once this one ends.") }}
+                        </div>
+                        <div class="team-grid">
+                        {% for slug, t in nfl_teams.items() %}
+                            <label class="team-option">
+                                <input type="radio" name="nfl_team" value="{{ slug }}">
+                                <img src="/nfl_logo/{{ slug }}" alt="">
+                                <span>{{ t.name }}</span>
+                            </label>
+                        {% endfor %}
+                        </div>
+                    </div>
 
                     <div class="label-line" style="margin-top: 18px;">
-                        <strong>College basketball team</strong>
-                        {{ help("The college team used for the basketball screens: games, rankings, conference standings, news and trivia. The scoreboard needs a restart after you change this.") }}
+                        <strong>College basketball teams</strong>
+                        {{ help("The college teams shown on the basketball screens: games, rankings, conference standings, news and trivia. Pick one or more; each team gets its own screens in turn. The scoreboard needs a restart after you change this.") }}
                     </div>
                     <div class="team-grid">
                     {% for slug, t in ncaab_teams.items() %}
                         <label class="team-option">
-                            <input type="radio" name="ncaab_team" value="{{ slug }}">
+                            <input type="checkbox" name="ncaab_teams" value="{{ slug }}">
                             <img src="/ncaab_logo/{{ slug }}" alt="">
                             <span>{{ t.name }}</span>
                         </label>
                     {% endfor %}
+                    </div>
+                    <div id="ncaab_team_priority" style="display: none; margin-top: 10px;">
+                        <div class="label-line">
+                            <strong>If two basketball games are on at once, show</strong>
+                            {{ help("When more than one of your college teams is playing at the same time, this team's game stays on screen. The other game is shown once this one ends.") }}
+                        </div>
+                        <div class="team-grid">
+                        {% for slug, t in ncaab_teams.items() %}
+                            <label class="team-option">
+                                <input type="radio" name="ncaab_team" value="{{ slug }}">
+                                <img src="/ncaab_logo/{{ slug }}" alt="">
+                                <span>{{ t.name }}</span>
+                            </label>
+                        {% endfor %}
+                        </div>
                     </div>
                 </div>
             </details>
@@ -1198,7 +1244,27 @@ HTML_TEMPLATE = """
             team: 'Baseball team',
             nfl_team: 'Football team',
             ncaab_team: 'College basketball team',
+            nfl_teams: 'Football teams',
+            ncaab_teams: 'College basketball teams',
         };
+
+        // Keep one sport's team picker consistent: at least one team
+        // stays ticked, the "show this one" choice is always a ticked
+        // team, and that choice only appears with two or more teams.
+        function syncTeamPicker(sport, changed) {
+            const boxes = [...document.querySelectorAll(`input[name="${sport}_teams"]`)];
+            if (changed && !boxes.some(b => b.checked)) changed.checked = true;
+            const chosen = boxes.filter(b => b.checked).map(b => b.value);
+            const radios = [...document.querySelectorAll(`input[name="${sport}_team"]`)];
+            radios.forEach(r => {
+                r.closest('label').style.display = chosen.includes(r.value) ? '' : 'none';
+            });
+            if (!radios.some(r => r.checked && chosen.includes(r.value))) {
+                radios.forEach(r => { r.checked = r.value === chosen[0]; });
+            }
+            document.getElementById(`${sport}_team_priority`).style.display =
+                chosen.length > 1 ? '' : 'none';
+        }
 
         // ---- Help pop-ups: hover, focus or tap any "?" button ----
         const helpPopup = document.getElementById('help-popup');
@@ -1303,6 +1369,15 @@ HTML_TEMPLATE = """
             const ncaabRadio = document.querySelector(
                 `input[name="ncaab_team"][value="${ncaabSlug}"]`);
             if (ncaabRadio) ncaabRadio.checked = true;
+
+            [['nfl', config.nfl_teams || [nflSlug]],
+             ['ncaab', config.ncaab_teams || [ncaabSlug]]].forEach(function([sport, slugs]) {
+                document.querySelectorAll(`input[name="${sport}_teams"]`).forEach(function(box) {
+                    box.checked = slugs.includes(box.value);
+                    box.addEventListener('change', function() { syncTeamPicker(sport, box); });
+                });
+                syncTeamPicker(sport);
+            });
 
             // Track the currently-selected team separately from
             // window._loadedTeam (which reflects what's saved on the
@@ -1620,6 +1695,8 @@ HTML_TEMPLATE = """
                 team: checkedTeamRadio ? checkedTeamRadio.value : 'cubs',
                 nfl_team: checkedNflRadio ? checkedNflRadio.value : 'bears',
                 ncaab_team: checkedNcaabRadio ? checkedNcaabRadio.value : 'illini',
+                nfl_teams: [...document.querySelectorAll('input[name="nfl_teams"]:checked')].map(b => b.value),
+                ncaab_teams: [...document.querySelectorAll('input[name="ncaab_teams"]:checked')].map(b => b.value),
                 zip_code: document.getElementById('zip_code').value,
                 weather_api_key: document.getElementById('weather_api_key').value,
                 custom_message: document.getElementById('custom_message').value,
@@ -2432,12 +2509,19 @@ def save_config_route():
                 data.get('dim_brightness', previous_config.get('dim_brightness', 30))),
         })
 
+        _normalize_team_lists(current_config)
+
         # Report which reboot-requiring settings actually changed value, so
         # the page only prompts when a reboot would really change something.
         reboot_keys = sorted(
             key for key in REBOOT_REQUIRED_KEYS
             if key in current_config
             and current_config[key] != previous_config.get(key))
+        # Changing a sport's main team reorders its team list too; one
+        # line in the prompt is enough.
+        reboot_keys = [key for key in reboot_keys
+                       if not (key.endswith('_teams')
+                               and key[:-1] in reboot_keys)]
 
         if save_config(current_config):
             return jsonify({
