@@ -14,7 +14,8 @@ import re
 from scoreboard_config import DisplayConfig, PREVIEW_FILE_PATH
 from teams import (
     TEAMS, DEFAULT_TEAM_SLUG, NON_DEFAULT_OFF_KEYS, DEFAULT_CUSTOM_MESSAGES,
-    apply_team_defaults, get_active_team, NFL_TEAMS, DEFAULT_NFL_TEAM_SLUG,
+    apply_team_defaults, get_active_team, NFL_TEAMS, NFL_DIVISIONS,
+    DEFAULT_NFL_TEAM_SLUG,
     get_active_nfl_teams, get_active_ncaab_teams,
     NCAAB_TEAMS, DEFAULT_NCAAB_TEAM_SLUG)
 
@@ -289,6 +290,14 @@ def _ncaab_by_conference():
     for slug, pack in NCAAB_TEAMS.items():
         groups.setdefault(pack.conference_name, {})[slug] = pack
     return groups
+
+
+def _nfl_by_division():
+    """NFL packs grouped by division for the admin picker, in
+    teams.NFL_DIVISIONS order"""
+    return {division: {slug: pack for slug, pack in NFL_TEAMS.items()
+                       if pack.division == division}
+            for division in NFL_DIVISIONS}
 
 
 def _normalize_team_lists(config):
@@ -816,15 +825,20 @@ HTML_TEMPLATE = """
                         <strong>Football teams</strong>
                         {{ help("The NFL teams shown on the football game and football news screens. Pick one or more; each team gets its own screens in turn. The scoreboard needs a restart after you change this.") }}
                     </div>
-                    <div class="team-grid">
-                    {% for slug, t in nfl_teams.items() %}
-                        <label class="team-option">
-                            <input type="checkbox" name="nfl_teams" value="{{ slug }}">
-                            <img src="/nfl_logo/{{ slug }}" alt="">
-                            <span>{{ t.name }}</span>
-                        </label>
+                    {% for division, packs in nfl_divisions.items() %}
+                    <details class="team-group" data-division="{{ division }}">
+                        <summary>{{ division }} <span class="team-group-count"></span></summary>
+                        <div class="team-grid">
+                        {% for slug, t in packs.items() %}
+                            <label class="team-option">
+                                <input type="checkbox" name="nfl_teams" value="{{ slug }}">
+                                <img src="/nfl_logo/{{ slug }}" alt="" loading="lazy">
+                                <span>{{ t.name }}</span>
+                            </label>
+                        {% endfor %}
+                        </div>
+                    </details>
                     {% endfor %}
-                    </div>
                     <div id="nfl_team_priority" style="display: none; margin-top: 10px;">
                         <div class="label-line">
                             <strong>If two football games are on at once, show</strong>
@@ -2085,6 +2099,7 @@ def admin():
         nfl_teams=NFL_TEAMS,
         ncaab_teams=NCAAB_TEAMS,
         ncaab_conferences=_ncaab_by_conference(),
+        nfl_divisions=_nfl_by_division(),
         active_team=get_active_team(config),
         team_default_messages=DEFAULT_CUSTOM_MESSAGES,
         non_default_off_keys=NON_DEFAULT_OFF_KEYS
