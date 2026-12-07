@@ -740,8 +740,8 @@ class BearsDisplay:
             traceback.print_exc()
 
     def _draw_live_content(self, score_data, frame_count):
-        """Draw scores, possession dot, down & distance, and clock (y12-47)"""
-        # Each team gets its own half: [dot] logo score | [dot] logo score
+        """Draw scores, possession ball, down & distance, and clock (y12-47)"""
+        # Each team gets its own half: [ball] logo score | [ball] logo score
         possession = score_data.get('possession')
         self._draw_live_team(
             0, self.nfl_team.abbrev, score_data['bears_score'],
@@ -769,13 +769,13 @@ class BearsDisplay:
             self.manager.draw_text('micro', x, 47, self.ACCENT, game_time)
 
     def _draw_live_team(self, half_x, abbrev, score, has_ball):
-        """One team's half of the live score row: possession dot, 20px
+        """One team's half of the live score row: possession ball, 20px
         crest (native size, y13-32), then the score beside it. A missing
         crest falls back to the abbreviation in its place."""
         score = str(score)
         logo_x = half_x + 5
         if has_ball:
-            self._draw_possession_dot(half_x + 1)
+            self._draw_possession_ball(half_x)
         logo = self._get_team_logo(abbrev, 20)
         if logo is not None:
             self.manager.set_image(logo, logo_x, 13)
@@ -785,11 +785,24 @@ class BearsDisplay:
             self.manager.draw_text('small_bold', logo_x, 27,
                                    self.TEXT_WHITE, f'{abbrev} {score}')
 
-    def _draw_possession_dot(self, x):
-        """Draw a 3x3 orange football dot at the given x, beside the score row"""
-        for px in range(x, x + 3):
-            for py in range(21, 24):
-                self.manager.draw_pixel(px, py, *self.ACCENT)
+    # 5x5 football tilted like a ball in flight: 'b' leather, 'w' laces
+    FOOTBALL_ICON = (
+        '..bb.',
+        '.bbwb',
+        'bbwbb',
+        'bwbb.',
+        '.bb..',
+    )
+    FOOTBALL_BROWN: RGBColor = (185, 95, 30)
+
+    def _draw_possession_ball(self, x):
+        """Draw the 5x5 football at the given x (y20-24), beside the
+        crest of the team that has the ball"""
+        colors = {'b': self.FOOTBALL_BROWN, 'w': self.TEXT_WHITE}
+        for row, line in enumerate(self.FOOTBALL_ICON):
+            for col, cell in enumerate(line):
+                if cell in colors:
+                    self.manager.draw_pixel(x + col, 20 + row, *colors[cell])
 
     def _maybe_play_win_celebration(self, score_data, already_played):
         """Play the win GIF once when the final score shows a team win.
