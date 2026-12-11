@@ -38,11 +38,112 @@ GRASS_TOP = (40, 105, 45)
 GRASS_BOTTOM = (12, 45, 18)
 MOON_LIT = (225, 225, 210)
 MOON_DARK = (45, 50, 70)
-MOON_CRATER = (185, 185, 168)
 MOON_GLOW = (70, 80, 115)
 
-# Crater spots on the lit face (offsets from moon center)
-MOON_CRATERS = ((-3, -3), (2, -5), (4, 2), (-2, 4), (1, 0), (-5, 1))
+MOON_MARE = (150, 152, 145)
+
+# The moon is drawn as a sphere: a surface map wrapped round it turns
+# under the viewer while the sunlight stays where the phase puts it.
+MOON_CENTER = (23, 24)
+MOON_RADIUS = 19
+MOON_SPIN_SECONDS = 30.0   # one full turn
+MOON_MAP_SIZE = (120, 60)  # longitude x latitude, ~1 texel per pixel
+# Surface features as (longitude, latitude, angular radius, shade), in
+# radians; shade 0 = bare surface, 1 = mare gray. Seas are broad and
+# soft-edged, craters small with a hard edge.
+MOON_FEATURES = (
+    (0.4, -0.35, 0.50, 0.9), (1.2, 0.30, 0.38, 0.8), (2.3, -0.10, 0.55, 1.0),
+    (3.3, 0.45, 0.34, 0.7), (4.1, -0.40, 0.46, 0.9), (5.2, 0.15, 0.42, 0.8),
+    (5.9, -0.75, 0.30, 0.7), (2.9, 0.95, 0.30, 0.6),
+    (0.1, 0.55, 0.11, 1.0), (0.9, -0.90, 0.09, 0.9), (1.7, -0.45, 0.12, 1.0),
+    (1.9, 0.75, 0.08, 0.8), (2.7, -0.80, 0.10, 0.9), (3.6, -0.15, 0.12, 1.0),
+    (3.9, 1.05, 0.09, 0.8), (4.6, 0.35, 0.10, 1.0), (4.9, -1.00, 0.08, 0.8),
+    (5.6, 0.70, 0.11, 0.9), (6.0, 0.05, 0.08, 1.0), (1.3, 0.05, 0.07, 0.9),
+)
+_moon_cache: dict[str, Any] = {}
+
+
+def moon_light(nx: float, nz: float, phase_fraction: float) -> float:
+    """Sunlight 0..1 on a point of the moon's sphere
+
+    nx runs left to right across the disc and nz toward the viewer, both
+    -1..1. The sun goes once round the moon per cycle: behind it at new
+    (0), to the right at first quarter, behind the viewer at full (0.5).
+    """
+    angle = phase_fraction * 2 * math.pi
+    facing = nx * math.sin(angle) - nz * math.cos(angle)
+    return max(0.0, min(1.0, facing / 0.15))
+
+
+def _moon_surface() -> tuple[list[list[float]], list[tuple]]:
+    """Surface map and the sphere point behind each disc pixel, built once"""
+    if _moon_cache:
+        return (_moon_cache['map'], _moon_cache['points'])
+    width, height = MOON_MAP_SIZE
+    features = [
+        (math.cos(lat) * math.sin(lon), math.sin(lat),
+         math.cos(lat) * math.cos(lon), size, shade)
+        for lon, lat, size, shade in MOON_FEATURES]
+    surface = []
+    for row in range(height):
+        lat = (row + 0.5) / height * math.pi - math.pi / 2
+        line = []
+        for col in range(width):
+            lon = (col + 0.5) / width * 2 * math.pi
+            px = math.cos(lat) * math.sin(lon)
+            py = math.sin(lat)
+            pz = math.cos(lat) * math.cos(lon)
+            darkest = 0.0
+            for fx, fy, fz, size, shade in features:
+                gap = math.acos(
+                    max(-1.0, min(1.0, px * fx + py * fy + pz * fz)))
+                if gap >= size:
+                    continue
+                edge = 1.0 if size < 0.2 else min(1.0, (size - gap) / 0.12)
+                darkest = max(darkest, shade * edge)
+            line.append(darkest)
+        surface.append(line)
+
+    points = []
+    radius = MOON_RADIUS
+    for dy in range(-radius, radius + 1):
+        for dx in range(-radius, radius + 1):
+            if dx * dx + dy * dy > radius * radius:
+                continue
+            nx, ny = dx / radius, dy / radius
+            nz = math.sqrt(max(0.0, 1 - nx * nx - ny * ny))
+            row = min(height - 1, int(
+                (math.asin(ny) + math.pi / 2) / math.pi * height))
+            col = math.atan2(nx, nz) / (2 * math.pi) * width
+            points.append((dx, dy, nx, nz, row, col))
+    _moon_cache['map'] = surface
+    _moon_cache['points'] = points
+    return (surface, points)
+
+
+def moon_pixels(
+    phase_fraction: float, tick: float
+) -> dict[tuple[int, int], tuple]:
+    """Moon disc colors keyed by offset from its center
+
+    The surface turns with tick; the light depends only on the phase, so
+    the shadow holds still while seas and craters pass through it.
+    """
+    surface, points = _moon_surface()
+    width = MOON_MAP_SIZE[0]
+    turn = (tick / MOON_SPIN_SECONDS) % 1.0 * width
+    pixels = {}
+    for dx, dy, nx, nz, row, col in points:
+        shade = surface[row][int(col - turn) % width]
+        light = moon_light(nx, nz, phase_fraction)
+        # The limb is a little dimmer than the middle, as on a real globe
+        lit = tuple(
+            int(a + (b - a) * shade) * (0.78 + 0.22 * nz)
+            for a, b in zip(MOON_LIT, MOON_MARE))
+        dark = tuple(c * (1 - 0.3 * shade) for c in MOON_DARK)
+        pixels[(dx, dy)] = tuple(
+            int(d + (l - d) * light) for d, l in zip(dark, lit))
+    return pixels
 
 
 class SkyDisplay:
@@ -265,14 +366,9 @@ class SkyDisplay:
 
         self._update_shooting_star()
 
-        # Moon: lit disc with a same-size shadow disc slid across it.
-        # Waxing: shadow retreats to the left; waning: returns from the
-        # right. Offset 0 = new moon (covered), +/-2r = full (clear).
-        cx, cy, radius = 48, 22, 9
-        if phase_fraction < 0.5:
-            shadow_center = -4 * radius * phase_fraction
-        else:
-            shadow_center = 4 * radius * (1 - phase_fraction)
+        # Moon on the left, turning under light fixed by tonight's phase
+        cx, cy = MOON_CENTER
+        radius = MOON_RADIUS
 
         # Soft glow halo around the disc
         for dy in range(-radius - 2, radius + 3):
@@ -283,31 +379,19 @@ class SkyDisplay:
                         else self._blend(NIGHT_SKY_TOP, MOON_GLOW, 0.45)
                     self.manager.draw_pixel(cx + dx, cy + dy, *glow)
 
-        for dy in range(-radius, radius + 1):
-            for dx in range(-radius, radius + 1):
-                if dx * dx + dy * dy > radius * radius:
-                    continue
-                sdx = dx - shadow_center
-                in_shadow = sdx * sdx + dy * dy <= radius * radius
-                if in_shadow:
-                    color = MOON_DARK
-                elif (dx, dy) in MOON_CRATERS:
-                    color = MOON_CRATER
-                else:
-                    color = MOON_LIT
-                self.manager.draw_pixel(cx + dx, cy + dy, *color)
+        for (dx, dy), color in moon_pixels(phase_fraction, tick).items():
+            self.manager.draw_pixel(cx + dx, cy + dy, *color)
 
-        title = 'TONIGHT'
-        self.manager.draw_text(
-            'micro', (96 - len(title) * 4) // 2, 6, ARC_GRAY, title)
-        name_x = (96 - len(phase_name) * 4) // 2
-        self.manager.draw_text(
-            'micro', max(0, name_x), 40, Colors.WHITE, phase_name)
+        # Words stacked in the column to the right of the moon
+        lines = [('TONIGHT', 9, ARC_GRAY)]
+        for i, word in enumerate(phase_name.split()):
+            lines.append((word, 21 + i * 7, Colors.WHITE))
         if sunrise is not None:
-            rise_str = f"SUNRISE {sunrise.format('h:mmA')}"
-            rise_x = (96 - len(rise_str) * 4) // 2
+            lines.append(('SUNRISE', 39, ARC_GRAY))
+            lines.append((sunrise.format('h:mmA'), 46, ARC_GRAY))
+        for text, y, color in lines:
             self.manager.draw_text(
-                'micro', max(0, rise_x), 47, ARC_GRAY, rise_str)
+                'micro', 71 - len(text) * 2, y, color, text)
         self.manager.swap_canvas()
 
     def display_sky(self, duration: int = 90) -> None:
