@@ -1448,6 +1448,37 @@ class TestSkyDisplay:
         assert abs(frac - 0.5) < 0.03
         assert name == 'FULL MOON'
 
+    def test_moon_light_falls_on_the_side_facing_the_sun(self) -> None:
+        from sky_display import moon_light
+
+        right, left, middle = (0.8, 0.6), (-0.8, 0.6), (0.0, 1.0)
+        # First quarter: right half lit; last quarter: left half
+        assert moon_light(*right, 0.25) > 0.5 and moon_light(*left, 0.25) == 0
+        assert moon_light(*left, 0.75) > 0.5 and moon_light(*right, 0.75) == 0
+        # Full: the whole face; new: none of it
+        assert all(moon_light(*p, 0.5) > 0.5 for p in (right, left, middle))
+        assert all(moon_light(*p, 0.0) == 0 for p in (right, left, middle))
+        # Crescents: a waxing one hugs the right limb, a waning one the left
+        assert moon_light(0.95, 0.3, 0.1) > 0 and moon_light(0, 1, 0.1) == 0
+        assert moon_light(-0.95, 0.3, 0.9) > 0 and moon_light(0, 1, 0.9) == 0
+
+    def test_moon_spins_under_light_that_stays_put(self) -> None:
+        from sky_display import MOON_SPIN_SECONDS, moon_light, moon_pixels
+
+        first = moon_pixels(0.25, 0.0)
+        later = moon_pixels(0.25, MOON_SPIN_SECONDS / 3)
+        assert first.keys() == later.keys()
+        assert first != later                      # the surface moved
+        for frame in (first, later):               # the shadow did not
+            for (dx, dy), color in frame.items():
+                if dx <= -3:
+                    assert max(color) < 90, (dx, dy, color)
+                elif dx >= 6 and dx * dx + dy * dy < 15 * 15:
+                    assert max(color) > 110, (dx, dy, color)
+        # One full turn brings the same face back round
+        assert moon_pixels(0.25, MOON_SPIN_SECONDS) == first
+        assert moon_light(0.5, 0.5, 0.25) > 0
+
     def test_sun_fraction_across_the_day(self) -> None:
         sun = self._display()._sun_fraction
         assert sun(1200, 1000, 2000) == pytest.approx(0.2)
