@@ -51,7 +51,8 @@ class FlightDisplay:
         'ANA': 'ANA', 'JAL': 'JAPAN AIR', 'KAL': 'KOREAN', 'SIA': 'SINGAPORE',
     }
 
-    # Airline logo assets (20x20 PNGs named by lowercase ICAO prefix)
+    # Airline logo assets (PNGs named by lowercase ICAO prefix): 28x28 icons
+    # from dev/fetch_airline_logos.py, plus older curated 20x20 files
     AIRLINE_LOGO_DIR: str = './logos/airlines'
 
     # Detail-card layout: displayed logo edge and title-text left edge
