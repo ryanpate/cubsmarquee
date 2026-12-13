@@ -29,17 +29,14 @@ PIXEL_LOGOS = {
 # --- Letter badges: (text, bg, per-char fg colors) -----------------------
 
 # Curated assets not regenerated here (edit the PNG directly):
-#   aal.png — AA flight-symbol mark, downscaled from a 48px icon
-#   ual.png — United globe mark, downscaled from a 48px icon
 #   asa.png — Alaska Eskimo mark, from a pre-sized 20px vector export
-#   dal.png — Delta widget, downscaled from the official symbol PNG
-#   swa.png — Southwest heart, downscaled from a 48px icon
 #   fdx.png — FedEx tail fin, downscaled from a 48px icon
 #   ups.png — UPS tail fin (brightened 1.9x for LED), from a 48px icon
-#   fft.png — Frontier green F wing, downscaled from vector export
 #   baw.png — British Airways tail (speedmarque), from a 48px icon
 #   eny.png — Envoy/American Eagle vintage eagle, widened to 14px + quantized
 #   rpa.png — Republic goose-in-circle, quantized + brightened for LED
+# Mainline icons (United, American, Delta, Southwest, Frontier and ~30
+# more) come from dev/fetch_airline_logos.py at 28x28 instead.
 
 LETTER_BADGES = {
     'jbu': ('jB', (0, 32, 91), [(255, 255, 255), (255, 255, 255)]),
