@@ -41,6 +41,14 @@ def extract_situation(competition: dict, team_abbrev: str = 'CHI') -> dict:
         return result
 
     possession_id = situation.get('possession')
+    # Right after a kickoff the feed's 'possession' still names the
+    # kicking team while the down and spot are already the receiver's
+    # (CHI @ BUF, 2026-12-19: the line to gain was drawn the wrong way).
+    # The kickoff play itself ends with the receiving team.
+    last_play = situation.get('lastPlay') or {}
+    if 'kickoff' in ((last_play.get('type') or {}).get('text') or '').lower():
+        receiver = ((last_play.get('end') or {}).get('team') or {}).get('id')
+        possession_id = receiver or possession_id
     if possession_id:
         for competitor in competition.get('competitors', []):
             team = competitor.get('team', {})
@@ -59,7 +67,7 @@ def extract_situation(competition: dict, team_abbrev: str = 'CHI') -> dict:
         result['down_distance'] = down_distance.upper()
 
     result['is_red_zone'] = bool(situation.get('isRedZone'))
-    result['last_play'] = (situation.get('lastPlay') or {}).get('text')
+    result['last_play'] = last_play.get('text')
 
     if down_distance:
         result['down_text'] = down_distance.upper()
