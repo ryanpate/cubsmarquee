@@ -1102,6 +1102,9 @@ class BearsDisplay:
         touchdown, the kick through the uprights for a field goal, and a
         ~4 second text flash for anything else (or when the scores to
         print are not known)"""
+        if delta == 1:
+            # The point after: its touchdown was celebrated a poll ago
+            return
         if score_data is not None and delta in (6, 7, 8):
             self._play_touchdown(score_data)
             return

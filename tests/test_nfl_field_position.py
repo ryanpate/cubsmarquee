@@ -313,3 +313,17 @@ class TestScoringAnimations:
         d._play_scoring_celebration(7)
         shown = {t for _, texts in d.manager.swaps for t in texts}
         assert 'TOUCHDOWN!' in shown
+
+    def test_extra_point_plays_nothing(self, monkeypatch) -> None:
+        # The touchdown animation has just run; the point after arrives
+        # on a later poll and needs no flash of its own
+        d = _display(monkeypatch)
+        d._play_scoring_celebration(1, dict(LIVE_SCORE, bears_score='14'))
+        d._play_scoring_celebration(1)
+        assert d.manager.swaps == []
+
+
+class TestLivePoll:
+    def test_live_game_is_polled_every_15_seconds(self, monkeypatch) -> None:
+        # ESPN caches the scoreboard for up to 10 s, so faster gains little
+        assert _display(monkeypatch).live_update_interval == 15
