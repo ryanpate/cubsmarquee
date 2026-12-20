@@ -57,6 +57,52 @@ class TestFieldSituation:
         assert result['to_go'] is None
 
 
+# The live feed right after CHI kicks off to BUF: the down and spot are
+# already the receiving team's, but 'possession' still names the kicker.
+# The play is copied from ESPN's play-by-play for CHI @ BUF, 2026-12-19.
+AFTER_KICKOFF = {
+    'down': 1, 'distance': 10, 'shortDownDistanceText': '1st & 10',
+    'possessionText': 'BUF 35', 'isRedZone': False, 'possession': '3',
+    'lastPlay': {
+        'type': {'text': 'Kickoff'},
+        'text': 'C.Santos kicks 65 yards from CHI 35 to end zone, Touchback.',
+        'start': {'yardLine': 65, 'team': {'id': '3'}},
+        'end': {'yardLine': 35, 'team': {'id': '2'}},
+    },
+}
+
+
+class TestPossessionAfterKickoff:
+    def test_receiving_team_has_the_ball(self) -> None:
+        result = bd.extract_situation(_competition(AFTER_KICKOFF))
+        assert result['possession'] == 'opponent'
+        # so the line to gain is upfield for the Bills, toward our goal
+        assert bd.field_markers(
+            result['ball_on'], result['to_go'], result['possession']
+        ) == (65, 55)
+
+    def test_our_return_after_their_kickoff(self) -> None:
+        situation = dict(
+            AFTER_KICKOFF, possession='2', possessionText='CHI 30',
+            lastPlay={'type': {'text': 'Kickoff'},
+                      'start': {'team': {'id': '2'}},
+                      'end': {'team': {'id': '3'}}})
+        result = bd.extract_situation(_competition(situation))
+        assert result['possession'] == 'team'
+
+    def test_kickoff_without_an_end_team_keeps_the_feed_value(self) -> None:
+        situation = dict(AFTER_KICKOFF,
+                         lastPlay={'type': {'text': 'Kickoff'}})
+        result = bd.extract_situation(_competition(situation))
+        assert result['possession'] == 'team'
+
+    def test_other_plays_keep_the_feed_value(self) -> None:
+        situation = dict(LIVE_SITUATION, lastPlay={
+            'type': {'text': 'Sack'}, 'end': {'team': {'id': '3'}}})
+        result = bd.extract_situation(_competition(situation))
+        assert result['possession'] == 'opponent'
+
+
 class TestFieldMarkers:
     def test_our_offense_moves_right(self) -> None:
         assert bd.field_markers(30, 10, 'team') == (30, 40)
