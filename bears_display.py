@@ -238,14 +238,24 @@ def countdown_color(seconds: float, yellow_under: float,
     return Colors.WHITE
 
 
-def celebration_message(delta: int, team_name: str = 'BEARS') -> str:
-    """Pick the scoring celebration text from the score change"""
+def celebration_message(delta: int, team_name: str = 'BEARS',
+                        last_play: str | None = None) -> str:
+    """Pick the scoring celebration text from the score change.
+
+    Two points is a safety or a two-point conversion, and only the play
+    text tells them apart: ESPN writes 'SAFETY' for one and 'TWO-POINT
+    CONVERSION ATTEMPT' (appended to the touchdown play) for the other.
+    When it says neither, the plain team score message is never wrong."""
     if delta in (6, 7, 8):
         return 'TOUCHDOWN!'
     if delta == 3:
         return 'FIELD GOAL!'
     if delta == 2:
-        return 'SAFETY!'
+        play = (last_play or '').upper()
+        if 'TWO-POINT' in play:
+            return 'TWO-POINT GOOD!'
+        if 'SAFETY' in play:
+            return 'SAFETY!'
     return f'{team_name} SCORE!'
 
 
@@ -1111,7 +1121,9 @@ class BearsDisplay:
         if score_data is not None and delta == 3:
             self._play_field_goal(score_data)
             return
-        message = celebration_message(delta, self.nfl_team.short_name.upper())
+        message = celebration_message(
+            delta, self.nfl_team.short_name.upper(),
+            (score_data or {}).get('last_play'))
         font, char_width = score_flash_font(message)
         x = max(0, (96 - len(message) * char_width) // 2)
 

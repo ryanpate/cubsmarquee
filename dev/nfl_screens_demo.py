@@ -83,8 +83,9 @@ display._play_scoring_celebration(3, dict(
     live, bears_score='24', last_play='42 yard field goal is GOOD'))
 print('--- Touchdown text flash (no score data)')
 display._play_scoring_celebration(7)
-print('--- Safety text flash')
-display._play_scoring_celebration(2)
+print('--- Two-point conversion text flash')
+display._play_scoring_celebration(2, dict(
+    live, last_play='TWO-POINT CONVERSION ATTEMPT. ATTEMPT SUCCEEDS.'))
 
 final = dict(live, status='STATUS_FINAL', bears_score='27', opp_score='24',
              opponent_abbr='DEN')
