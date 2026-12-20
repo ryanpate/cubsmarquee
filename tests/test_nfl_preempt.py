@@ -216,7 +216,7 @@ class TestTakeoverBackstop:
         monkeypatch.setattr(d, '_get_current_scores', fake_scores)
         monkeypatch.setattr(
             d, '_maybe_play_win_celebration', lambda sd, played: played)
-        monkeypatch.setattr(d, '_play_scoring_celebration', lambda delta: None)
+        monkeypatch.setattr(d, '_play_scoring_celebration', lambda *a: None)
         monkeypatch.setattr(d, '_draw_sweater_header', lambda: None)
         monkeypatch.setattr(d, '_draw_live_content', lambda *a, **k: None)
         monkeypatch.setattr(d, '_draw_final_content', lambda *a, **k: None)
@@ -320,7 +320,7 @@ def _drive_game_day(monkeypatch, scores, loop_until_final=True,
     monkeypatch.setattr(d, '_get_current_scores', fake_scores)
     monkeypatch.setattr(
         d, '_maybe_play_win_celebration', lambda sd, played: played)
-    monkeypatch.setattr(d, '_play_scoring_celebration', lambda delta: None)
+    monkeypatch.setattr(d, '_play_scoring_celebration', lambda *a: None)
     monkeypatch.setattr(d, '_draw_sweater_header', lambda: None)
     monkeypatch.setattr(d, '_draw_live_content', lambda *a, **k: None)
     monkeypatch.setattr(d, '_draw_final_content', lambda *a, **k: None)

@@ -67,7 +67,21 @@ red_zone = dict(live, is_red_zone=True, down_distance='1ST & GOAL LV 8',
                 possession='opponent')
 show('Red-zone blink', 8, lambda f: display._draw_live_content(red_zone, f))
 
-print('--- Touchdown celebration')
+field = dict(live, game_time='8:42 - 3rd', possession='opponent',
+             down_text='3RD & 11', spot='LV 34', ball_on=66, to_go=11)
+print('--- Field position (10s)')
+for _ in range(20):
+    manager.clear_canvas()
+    display._draw_field_content(field)
+    manager.swap_canvas()
+    time.sleep(0.5)
+
+print('--- Touchdown animation')
+display._play_scoring_celebration(7, dict(live, bears_score='28'))
+print('--- Field goal animation')
+display._play_scoring_celebration(3, dict(
+    live, bears_score='24', last_play='42 yard field goal is GOOD'))
+print('--- Touchdown text flash (no score data)')
 display._play_scoring_celebration(7)
 print('--- Generic score celebration')
 display._play_scoring_celebration(1)

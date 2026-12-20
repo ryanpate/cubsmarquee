@@ -1,0 +1,286 @@
+"""Field position screen, touchdown and field goal animations (NFL)."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from PIL import Image
+
+import bears_display as bd
+
+
+def _competition(situation: dict | None) -> dict[str, Any]:
+    competition: dict[str, Any] = {
+        'competitors': [
+            {'team': {'id': '2', 'abbreviation': 'BUF'}},
+            {'team': {'id': '3', 'abbreviation': 'CHI'}},
+        ]
+    }
+    if situation is not None:
+        competition['situation'] = situation
+    return competition
+
+
+# Recorded from the live scoreboard, CHI @ BUF, 2026-12-19
+LIVE_SITUATION = {
+    'down': 3, 'yardLine': 34, 'distance': 11,
+    'downDistanceText': '3rd & 11 at BUF 34',
+    'shortDownDistanceText': '3rd & 11', 'possessionText': 'BUF 34',
+    'isRedZone': False, 'homeTimeouts': 3, 'awayTimeouts': 3,
+    'possession': '2',
+}
+
+
+class TestFieldSituation:
+    def test_opponent_side_is_measured_from_our_goal_line(self) -> None:
+        result = bd.extract_situation(_competition(LIVE_SITUATION))
+        assert result['ball_on'] == 66
+        assert result['to_go'] == 11
+        assert result['down_text'] == '3RD & 11'
+        assert result['spot'] == 'BUF 34'
+
+    def test_own_side_is_the_yard_number_itself(self) -> None:
+        situation = dict(LIVE_SITUATION, possessionText='CHI 25')
+        assert bd.extract_situation(_competition(situation))['ball_on'] == 25
+
+    def test_midfield_has_no_team_in_the_text(self) -> None:
+        situation = dict(LIVE_SITUATION, possessionText='50')
+        assert bd.extract_situation(_competition(situation))['ball_on'] == 50
+
+    def test_unknown_team_in_the_text_gives_no_position(self) -> None:
+        situation = dict(LIVE_SITUATION, possessionText='WAS 20')
+        assert bd.extract_situation(_competition(situation))['ball_on'] is None
+
+    def test_no_situation_gives_no_position(self) -> None:
+        result = bd.extract_situation(_competition(None))
+        assert result['ball_on'] is None
+        assert result['to_go'] is None
+
+
+class TestFieldMarkers:
+    def test_our_offense_moves_right(self) -> None:
+        assert bd.field_markers(30, 10, 'team') == (30, 40)
+
+    def test_their_offense_moves_left(self) -> None:
+        assert bd.field_markers(66, 11, 'opponent') == (66, 55)
+
+    def test_goal_to_go_stops_at_the_goal_line(self) -> None:
+        assert bd.field_markers(95, 10, 'team') == (95, 100)
+        assert bd.field_markers(4, 10, 'opponent') == (4, 0)
+
+    def test_window_centres_on_the_yards_to_gain(self) -> None:
+        # 48 yards wide; midpoint of 66 and 55 is 60.5
+        assert bd.field_window(66, 55) == 36
+
+    def test_window_stops_inside_each_end_zone(self) -> None:
+        assert bd.field_window(2, 12) == -8
+        assert bd.field_window(96, 100) == 60
+
+
+class TestFieldGoalDistance:
+    def test_reads_the_distance_from_the_play(self) -> None:
+        play = 'C.Santos 42 yard field goal is GOOD, Center-S.Daly.'
+        assert bd.field_goal_distance(play) == 42
+
+    def test_other_plays_have_no_distance(self) -> None:
+        assert bd.field_goal_distance('J.Allen sacked at BUF 34') is None
+        assert bd.field_goal_distance(None) is None
+
+
+class _Panel:
+    """Stands in for ScoreboardManager: keeps the frame so tests can read
+    the pixels a screen lit, and the text it wrote."""
+
+    def __init__(self) -> None:
+        self.frame = Image.new('RGB', (96, 48))
+        self.texts: list[tuple] = []
+        self.swaps: list[Image.Image] = []
+
+    def clear_canvas(self) -> None:
+        self.frame.paste((0, 0, 0), (0, 0, 96, 48))
+        self.texts = []
+
+    def fill_canvas(self, r: int, g: int, b: int) -> None:
+        self.frame.paste((r, g, b), (0, 0, 96, 48))
+
+    def draw_pixel(self, x: int, y: int, r: int, g: int, b: int) -> None:
+        if 0 <= x < 96 and 0 <= y < 48:
+            self.frame.putpixel((int(x), int(y)), (r, g, b))
+
+    def set_image(self, image: Image.Image, x: int = 0, y: int = 0) -> None:
+        self.frame.paste(image.convert('RGB'), (x, y))
+
+    def draw_text(self, font, x, y, color, text) -> None:
+        self.texts.append((font, x, y, color, text))
+
+    def get_frame_copy(self) -> Image.Image:
+        return self.frame.copy()
+
+    def swap_canvas(self) -> None:
+        self.swaps.append((self.frame.copy(), [t[4] for t in self.texts]))
+
+
+def _display(monkeypatch, config=None):
+    import teams
+    monkeypatch.setattr(teams, 'load_user_config', lambda: config or {})
+    monkeypatch.setattr(bd.time, 'sleep', lambda s: None)
+    return bd.BearsDisplay(_Panel())
+
+
+LIVE_SCORE = {
+    'status': 'STATUS_IN_PROGRESS', 'state': 'in', 'game_time': '10:38 - 1st',
+    'bears_score': '7', 'opp_score': '0', 'opponent_abbr': 'BUF',
+    'possession': 'opponent', 'down_distance': '3RD & 11 BUF 34',
+    'down_text': '3RD & 11', 'spot': 'BUF 34', 'ball_on': 66, 'to_go': 11,
+    'is_red_zone': False, 'last_play': None,
+}
+
+
+class TestFieldScreen:
+    def test_lines_sit_at_two_pixels_a_yard(self, monkeypatch) -> None:
+        d = _display(monkeypatch)
+        d._draw_field_content(LIVE_SCORE)
+        frame = d.manager.frame
+        # window starts at yard 36: scrimmage (66) x=60, line to gain (55) x=38
+        assert frame.getpixel((60, 12)) == bd.SCRIMMAGE_BLUE
+        assert frame.getpixel((38, 12)) == Colors_yellow()
+
+    def test_writes_score_clock_down_and_spot(self, monkeypatch) -> None:
+        d = _display(monkeypatch)
+        d._draw_field_content(LIVE_SCORE)
+        written = [t[4] for t in d.manager.texts]
+        assert 'CHI 7' in written
+        assert '0 BUF' in written
+        assert 'Q1 10:38' in written
+        assert '3RD & 11' in written
+        assert 'BUF 34' in written
+
+    def test_opponent_end_zone_shows_when_the_ball_is_near_it(
+            self, monkeypatch) -> None:
+        import teams
+        d = _display(monkeypatch)
+        score = dict(LIVE_SCORE, possession='team', ball_on=88, to_go=8)
+        d._draw_field_content(score)
+        # window starts at yard 60, so the goal line is x=80
+        assert (d.manager.frame.getpixel((88, 20))
+                == teams.NFL_TEAMS['bills'].primary_color)
+
+    def test_red_zone_colours_the_down_text(self, monkeypatch) -> None:
+        d = _display(monkeypatch)
+        d._draw_field_content(dict(LIVE_SCORE, is_red_zone=True))
+        colors = {t[4]: t[3] for t in d.manager.texts}
+        assert colors['3RD & 11'] == d._red_zone_alert_color()
+
+
+def Colors_yellow():
+    from scoreboard_config import Colors
+    return Colors.YELLOW
+
+
+class TestClockText:
+    def test_quarter_goes_first(self) -> None:
+        assert bd.compact_game_clock('10:38 - 1st') == 'Q1 10:38'
+        assert bd.compact_game_clock('0:42 - 4th') == 'Q4 0:42'
+
+    def test_overtime_and_breaks(self) -> None:
+        assert bd.compact_game_clock('3:10 - OT') == 'OT 3:10'
+        assert bd.compact_game_clock('Halftime') == 'HALFTIME'
+        assert bd.compact_game_clock('End of 3rd') == 'END 3RD'
+
+
+class TestRotation:
+    def test_score_screen_goes_first(self) -> None:
+        assert not bd.show_field_screen(0, LIVE_SCORE)
+        assert not bd.show_field_screen(bd.FIELD_ROTATE_FRAMES - 1, LIVE_SCORE)
+
+    def test_field_screen_takes_the_next_turn(self) -> None:
+        assert bd.show_field_screen(bd.FIELD_ROTATE_FRAMES, LIVE_SCORE)
+        assert not bd.show_field_screen(
+            bd.FIELD_ROTATE_FRAMES * 2, LIVE_SCORE)
+
+    def test_no_ball_spot_holds_the_score_screen(self) -> None:
+        halftime = dict(LIVE_SCORE, ball_on=None)
+        assert not bd.show_field_screen(bd.FIELD_ROTATE_FRAMES, halftime)
+
+    def test_game_loop_draws_both_screens(self, monkeypatch) -> None:
+        d = bd.BearsDisplay.__new__(bd.BearsDisplay)
+        d.manager = _Panel()
+        d.live_update_interval = 10 ** 9
+        drawn: list[str] = []
+        monkeypatch.setattr(
+            d, '_get_current_scores', lambda g, gid: dict(LIVE_SCORE))
+        monkeypatch.setattr(
+            d, '_maybe_play_win_celebration', lambda sd, played: played)
+        monkeypatch.setattr(d, '_draw_sweater_header', lambda: None)
+        monkeypatch.setattr(d, '_draw_live_content',
+                            lambda *a, **k: drawn.append('score'))
+        monkeypatch.setattr(d, '_draw_field_content',
+                            lambda *a, **k: drawn.append('field'))
+        monkeypatch.setattr(bd.time, 'sleep', lambda s: None)
+        clock = iter(range(10 ** 6))
+        monkeypatch.setattr(bd.time, 'time', lambda: next(clock))
+        monkeypatch.setattr(bd, 'is_shutdown_requested', lambda: False)
+        d._display_game_day({'id': '1'}, bd.FIELD_ROTATE_FRAMES * 5)
+        n = bd.FIELD_ROTATE_FRAMES
+        assert drawn[:n] == ['score'] * n
+        assert drawn[n:2 * n] == ['field'] * n
+
+
+class TestScoringAnimations:
+    def test_touchdown_names_the_team_and_the_new_score(
+            self, monkeypatch) -> None:
+        d = _display(monkeypatch)
+        d._play_scoring_celebration(7, dict(LIVE_SCORE, bears_score='14'))
+        shown = {t for _, texts in d.manager.swaps for t in texts}
+        assert {'TOUCHDOWN!', 'BEARS', '14 - 0'} <= shown
+
+    def test_touchdown_long_team_name_stays_between_crest_and_referee(
+            self, monkeypatch) -> None:
+        d = _display(monkeypatch, {'nfl_team': 'commanders'})
+        d._play_scoring_celebration(6, dict(LIVE_SCORE, bears_score='6'))
+        font, x, _, _, text = next(
+            t for t in d.manager.texts if t[4] == 'COMMANDERS')
+        width = {'small_bold': 6, 'tiny_bold': 5}[font] * len(text)
+        assert x >= 24 and x + width <= 78
+
+    def test_field_goal_ball_ends_between_the_uprights(
+            self, monkeypatch) -> None:
+        d = _display(monkeypatch)
+        d._play_scoring_celebration(3, dict(LIVE_SCORE, bears_score='10'))
+        flight = [f for f, texts in d.manager.swaps if not texts]
+        assert flight, 'the kick is drawn before any text'
+        last = flight[-1]
+        ball = [(x, y) for x in range(96) for y in range(34)
+                if last.getpixel((x, y)) == bd.BearsDisplay.FOOTBALL_BROWN]
+        assert ball
+        assert all(37 < x < 59 and y < 24 for x, y in ball)
+
+    def test_field_goal_gives_the_distance_when_the_play_has_it(
+            self, monkeypatch) -> None:
+        d = _display(monkeypatch)
+        score = dict(LIVE_SCORE, bears_score='10',
+                     last_play='C.Santos 42 yard field goal is GOOD.')
+        d._play_scoring_celebration(3, score)
+        shown = {t for _, texts in d.manager.swaps for t in texts}
+        assert "IT'S" in shown and 'GOOD!' in shown
+        assert '42 YD FG  CHI 10-0' in shown
+
+    def test_field_goal_without_a_distance_shows_the_score(
+            self, monkeypatch) -> None:
+        d = _display(monkeypatch)
+        d._play_scoring_celebration(3, dict(LIVE_SCORE, bears_score='10'))
+        shown = {t for _, texts in d.manager.swaps for t in texts}
+        assert 'CHI 10 - BUF 0' in shown
+
+    def test_safety_keeps_the_text_flash(self, monkeypatch) -> None:
+        d = _display(monkeypatch)
+        d._play_scoring_celebration(2, dict(LIVE_SCORE, bears_score='9'))
+        shown = {t for _, texts in d.manager.swaps for t in texts}
+        assert 'SAFETY!' in shown
+
+    def test_no_score_data_falls_back_to_the_text_flash(
+            self, monkeypatch) -> None:
+        d = _display(monkeypatch)
+        d._play_scoring_celebration(7)
+        shown = {t for _, texts in d.manager.swaps for t in texts}
+        assert 'TOUCHDOWN!' in shown

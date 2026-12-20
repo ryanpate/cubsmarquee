@@ -554,6 +554,10 @@ class TestBearsSituation:
             'down_distance': None,
             'is_red_zone': False,
             'last_play': None,
+            'down_text': None,
+            'spot': None,
+            'ball_on': None,
+            'to_go': None,
         }
 
 
