@@ -147,6 +147,7 @@ def show_field_screen(frame_count: int, score_data: dict) -> bool:
 
 
 SCRIMMAGE_BLUE: RGBColor = (70, 150, 255)
+RED_ZONE_RED: RGBColor = (255, 60, 60)
 
 
 def extract_broadcast(competition: dict) -> str | None:
@@ -991,8 +992,10 @@ class BearsDisplay:
 
         self._draw_possession_ball(scrim_x - 2, top + rows // 2 - 2)
 
+        # This line is on black, so red reads for every team (the score
+        # screen's alert swaps to yellow on a red sweater)
         red_zone = score_data.get('is_red_zone')
-        alert = self._red_zone_alert_color()
+        alert = RED_ZONE_RED
         down_text = score_data.get('down_text') or ''
         self.manager.draw_text('tiny', 1, 47,
                                alert if red_zone else self.TEXT_WHITE,
@@ -1008,9 +1011,11 @@ class BearsDisplay:
         self.manager.set_image(strip, 0, 0)
         ours = f"{self.nfl_team.abbrev} {score_data['bears_score']}"
         theirs = f"{score_data['opp_score']} {opp_abbr}"
-        self.manager.draw_text('tiny', 1, 7, self.TEXT_WHITE, ours)
+        # Ink runs edge to edge (x0 and x95) so the clock keeps a gap
+        # when both scores have two digits
+        self.manager.draw_text('tiny', 0, 7, self.TEXT_WHITE, ours)
         self.manager.draw_text(
-            'tiny', 95 - len(theirs) * Fonts.CHAR_WIDTH_TINY, 7,
+            'tiny', 97 - len(theirs) * Fonts.CHAR_WIDTH_TINY, 7,
             self.TEXT_WHITE, theirs)
         clock = compact_game_clock(score_data.get('game_time') or '')
         self.manager.draw_text(
@@ -1061,7 +1066,7 @@ class BearsDisplay:
         r, g, b = self.PRIMARY
         if r > max(g, b) + 60:
             return Colors.BRIGHT_YELLOW
-        return (255, 60, 60)
+        return RED_ZONE_RED
 
     def _scroll_last_play(self, text):
         """Scroll a play description once across the bottom strip (y41-47)"""
@@ -1156,12 +1161,13 @@ class BearsDisplay:
 
         logo = self._get_team_logo(self.nfl_team.abbrev, 20)
         name = self.nfl_team.short_name.upper()
-        # The name sits between the crest (to x23) and the referee (x78)
-        if len(name) * Fonts.CHAR_WIDTH_SMALL <= 54:
+        # The name sits in x26-75, clear of the crest (to x22) and the
+        # referee's arm (x79); nine letters or more drop to the tiny font
+        if len(name) * Fonts.CHAR_WIDTH_SMALL - 1 <= 50:
             name_font, name_width = 'small_bold', Fonts.CHAR_WIDTH_SMALL
         else:
             name_font, name_width = 'tiny_bold', Fonts.CHAR_WIDTH_TINY
-        name_x = _centred_x(name, name_width, span=54, origin=24)
+        name_x = _centred_x(name, name_width, span=50, origin=26)
         score = f"{score_data['bears_score']} - {score_data['opp_score']}"
         confetti = (self.TEXT_WHITE, self.ACCENT, Colors.YELLOW)
 
@@ -1175,15 +1181,18 @@ class BearsDisplay:
                 self.manager.set_image(logo, 3, 2)
             self._draw_sprite(self.REFEREE, 78, 3 + (frame // 4) % 2,
                               self.REFEREE_COLORS)
+            # Black drop shadows keep white text readable on a light
+            # sweater (Chargers, Jets, Giants)
+            self.manager.draw_text(name_font, name_x + 1, 18, (0, 0, 0), name)
             self.manager.draw_text(name_font, name_x, 17,
                                    self.TEXT_WHITE, name)
             color = self.TEXT_WHITE if (frame // 3) % 2 == 0 else Colors.YELLOW
             self.manager.draw_text('medium_bold', 4, 39, (0, 0, 0),
                                    'TOUCHDOWN!')
             self.manager.draw_text('medium_bold', 3, 38, color, 'TOUCHDOWN!')
-            self.manager.draw_text(
-                'tiny', _centred_x(score, Fonts.CHAR_WIDTH_TINY), 46,
-                self.TEXT_WHITE, score)
+            score_x = _centred_x(score, Fonts.CHAR_WIDTH_TINY)
+            self.manager.draw_text('tiny', score_x + 1, 47, (0, 0, 0), score)
+            self.manager.draw_text('tiny', score_x, 46, self.TEXT_WHITE, score)
             draw_effect(self.manager, 'confetti', frame * 0.26, 48, confetti)
             self.manager.swap_canvas()
             time.sleep(0.1)

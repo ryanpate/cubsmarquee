@@ -165,11 +165,27 @@ class TestFieldScreen:
         assert (d.manager.frame.getpixel((88, 20))
                 == teams.NFL_TEAMS['bills'].primary_color)
 
-    def test_red_zone_colours_the_down_text(self, monkeypatch) -> None:
+    def test_red_zone_is_red_for_every_team(self, monkeypatch) -> None:
+        # The bottom line sits on black, so a red team needs no yellow
+        # stand-in (which would match the normal colour of the spot)
+        for slug in ('bears', 'chiefs', '49ers'):
+            d = _display(monkeypatch, {'nfl_team': slug})
+            d._draw_field_content(dict(LIVE_SCORE, is_red_zone=True))
+            colors = {t[4]: t[3] for t in d.manager.texts}
+            assert colors['3RD & 11'] == bd.RED_ZONE_RED, slug
+            assert colors['BUF 34'] == bd.RED_ZONE_RED, slug
+
+    def test_clock_keeps_clear_of_two_double_digit_scores(
+            self, monkeypatch) -> None:
         d = _display(monkeypatch)
-        d._draw_field_content(dict(LIVE_SCORE, is_red_zone=True))
-        colors = {t[4]: t[3] for t in d.manager.texts}
-        assert colors['3RD & 11'] == d._red_zone_alert_color()
+        d._draw_field_content(
+            dict(LIVE_SCORE, bears_score='14', opp_score='10'))
+        ink = {t[4]: (t[1], t[1] + len(t[4]) * {'tiny': 5, 'micro': 4}[t[0]]
+                      - 2) for t in d.manager.texts if t[2] == 7}
+        assert ink['CHI 14'][0] == 0
+        assert ink['10 BUF'][1] == 95
+        assert ink['Q1 10:38'][0] - ink['CHI 14'][1] >= 4
+        assert ink['10 BUF'][0] - ink['Q1 10:38'][1] >= 4
 
 
 def Colors_yellow():
@@ -234,14 +250,27 @@ class TestScoringAnimations:
         shown = {t for _, texts in d.manager.swaps for t in texts}
         assert {'TOUCHDOWN!', 'BEARS', '14 - 0'} <= shown
 
-    def test_touchdown_long_team_name_stays_between_crest_and_referee(
+    def test_touchdown_team_name_clears_crest_and_referee_for_every_team(
             self, monkeypatch) -> None:
-        d = _display(monkeypatch, {'nfl_team': 'commanders'})
+        import teams
+        for slug, pack in teams.NFL_TEAMS.items():
+            d = _display(monkeypatch, {'nfl_team': slug})
+            d._play_scoring_celebration(6, dict(LIVE_SCORE, bears_score='6'))
+            name = pack.short_name.upper()
+            font, x, _, color, _ = next(
+                t for t in reversed(d.manager.texts) if t[4] == name)
+            assert color == d.TEXT_WHITE
+            ink_end = x + {'small_bold': 6, 'tiny_bold': 5}[font] * len(name) - 2
+            # crest ends at x22, the referee's arm is at x79
+            assert x >= 26 and ink_end <= 75, (slug, font, x, ink_end)
+
+    def test_touchdown_team_name_has_a_shadow(self, monkeypatch) -> None:
+        # white on the Chargers' light blue needs the dark edge
+        d = _display(monkeypatch, {'nfl_team': 'chargers'})
         d._play_scoring_celebration(6, dict(LIVE_SCORE, bears_score='6'))
-        font, x, _, _, text = next(
-            t for t in d.manager.texts if t[4] == 'COMMANDERS')
-        width = {'small_bold': 6, 'tiny_bold': 5}[font] * len(text)
-        assert x >= 24 and x + width <= 78
+        drawn = [t for t in d.manager.texts if t[4] == 'CHARGERS']
+        assert [t[3] for t in drawn] == [(0, 0, 0), d.TEXT_WHITE]
+        assert (drawn[0][1], drawn[0][2]) == (drawn[1][1] + 1, drawn[1][2] + 1)
 
     def test_field_goal_ball_ends_between_the_uprights(
             self, monkeypatch) -> None:
