@@ -303,9 +303,23 @@ class TestScoringAnimations:
 
     def test_safety_keeps_the_text_flash(self, monkeypatch) -> None:
         d = _display(monkeypatch)
-        d._play_scoring_celebration(2, dict(LIVE_SCORE, bears_score='9'))
+        d._play_scoring_celebration(2, dict(
+            LIVE_SCORE, bears_score='9',
+            last_play='J.Allen sacked in End Zone for -7 yards, SAFETY.'))
         shown = {t for _, texts in d.manager.swaps for t in texts}
         assert 'SAFETY!' in shown
+
+    def test_two_point_conversion_is_not_called_a_safety(
+            self, monkeypatch) -> None:
+        d = _display(monkeypatch)
+        d._play_scoring_celebration(2, dict(
+            LIVE_SCORE, bears_score='8',
+            last_play='C.Williams pass to DJ Moore for 9 yards, TOUCHDOWN. '
+                      'TWO-POINT CONVERSION ATTEMPT. C.Williams pass to '
+                      'C.Kmet is complete. ATTEMPT SUCCEEDS.'))
+        shown = {t for _, texts in d.manager.swaps for t in texts}
+        assert 'TWO-POINT GOOD!' in shown
+        assert 'SAFETY!' not in shown
 
     def test_no_score_data_falls_back_to_the_text_flash(
             self, monkeypatch) -> None:

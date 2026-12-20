@@ -621,7 +621,18 @@ class TestBearsCelebrationAndTime:
         assert celebration_message(7) == 'TOUCHDOWN!'
         assert celebration_message(8) == 'TOUCHDOWN!'
         assert celebration_message(3) == 'FIELD GOAL!'
-        assert celebration_message(2) == 'SAFETY!'
+        assert celebration_message(
+            2, last_play='J.Goff sacked in End Zone for -7 yards, '
+                         'SAFETY (Z.Smith).') == 'SAFETY!'
+        assert celebration_message(
+            2, last_play='J.Coleman up the middle for 4 yards, TOUCHDOWN. '
+                         'TWO-POINT CONVERSION ATTEMPT. B.Nix pass to '
+                         'C.Sutton is complete. ATTEMPT SUCCEEDS.'
+        ) == 'TWO-POINT GOOD!'
+        # Two points with a play that says neither: never guess
+        assert celebration_message(2) == 'BEARS SCORE!'
+        assert celebration_message(
+            2, last_play='B.Aubrey kicks 65 yards') == 'BEARS SCORE!'
         assert celebration_message(1) == 'BEARS SCORE!'
         assert celebration_message(1, 'CHIEFS') == 'CHIEFS SCORE!'
 
