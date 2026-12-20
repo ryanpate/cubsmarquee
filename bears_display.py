@@ -2,16 +2,19 @@
 
 from __future__ import annotations
 
+import math
+import re
 import time
 import requests
 import pendulum
-from PIL import Image
+from PIL import Image, ImageDraw
 from typing import TYPE_CHECKING, Any
 
 from scoreboard_config import (
     Colors, Fonts, GameConfig, RGBColor, get_scroll_delay, load_user_config)
 from retry import retry_http_request
-from teams import NFLTeamPack, get_active_nfl_team
+from teams import NFL_TEAMS, NFLTeamPack, get_active_nfl_team
+from holiday_display import draw_effect
 
 if TYPE_CHECKING:
     from scoreboard_manager import ScoreboardManager
@@ -28,6 +31,10 @@ def extract_situation(competition: dict, team_abbrev: str = 'CHI') -> dict:
         'down_distance': None,
         'is_red_zone': False,
         'last_play': None,
+        'down_text': None,   # '3RD & 11'
+        'spot': None,        # 'BUF 34'
+        'ball_on': None,     # yards from the team's own goal line, 0-100
+        'to_go': None,
     }
     situation = competition.get('situation')
     if not situation:
@@ -53,7 +60,93 @@ def extract_situation(competition: dict, team_abbrev: str = 'CHI') -> dict:
 
     result['is_red_zone'] = bool(situation.get('isRedZone'))
     result['last_play'] = (situation.get('lastPlay') or {}).get('text')
+
+    if down_distance:
+        result['down_text'] = down_distance.upper()
+    if possession_text:
+        result['spot'] = possession_text.upper()
+        opponents = {c.get('team', {}).get('abbreviation')
+                     for c in competition.get('competitors', [])}
+        opponents.discard(team_abbrev)
+        result['ball_on'] = _yards_from_own_goal(
+            result['spot'], team_abbrev, opponents)
+    distance = situation.get('distance')
+    if isinstance(distance, (int, float)):
+        result['to_go'] = int(distance)
     return result
+
+
+def _yards_from_own_goal(spot: str, team_abbrev: str,
+                         opponents: set) -> int | None:
+    """Turn ESPN's 'BUF 34' / 'CHI 25' / '50' into yards from the team's
+    own goal line. A side that is neither team (an abbreviation ESPN
+    spells differently from the pack) gives None rather than a guess,
+    which would put the ball on the wrong half of the field."""
+    match = re.fullmatch(r'(?:([A-Z]+) )?(\d{1,2})', spot.strip())
+    if not match:
+        return None
+    side, yards = match.group(1), int(match.group(2))
+    if side is None:
+        return yards if yards == 50 else None
+    if side == team_abbrev:
+        return yards
+    if side in opponents:
+        return 100 - yards
+    return None
+
+
+def field_markers(ball_on: int, to_go: int | None,
+                  possession: str | None) -> tuple[int, int]:
+    """Line of scrimmage and line to gain, in yards from the team's own
+    goal line. The team always attacks to the right."""
+    step = to_go or 0
+    if possession == 'opponent':
+        step = -step
+    return ball_on, max(0, min(100, ball_on + step))
+
+
+FIELD_WINDOW_YARDS = 48   # 96 px at 2 px a yard
+
+
+def field_window(scrimmage: int, first_down: int) -> int:
+    """Leftmost yard of the zoomed field view. It centres on the yards
+    to gain and stops 8 yards into either end zone."""
+    left = int(round((scrimmage + first_down) / 2 - FIELD_WINDOW_YARDS / 2))
+    return max(-8, min(108 - FIELD_WINDOW_YARDS, left))
+
+
+def field_goal_distance(play_text: str | None) -> int | None:
+    """Kick distance from a play description, e.g. '42 yard field goal'"""
+    match = re.search(r'(\d+)[ -]yard field goal', play_text or '',
+                      re.IGNORECASE)
+    return int(match.group(1)) if match else None
+
+
+def compact_game_clock(short_detail: str) -> str:
+    """ESPN's '10:38 - 1st' as 'Q1 10:38', to fit the field screen's
+    36 px clock slot (9 characters)"""
+    match = re.fullmatch(r'(\d+:\d+) - (\S+)', short_detail.strip())
+    if not match:
+        return short_detail.upper().replace(' OF ', ' ')[:9]
+    clock, period = match.groups()
+    if period[0].isdigit():
+        return f'Q{period[0]} {clock}'
+    return f'{period.upper()} {clock}'[:9]
+
+
+FIELD_ROTATE_FRAMES = 20   # 10 s a screen at the live loop's 0.5 s frame
+
+
+def show_field_screen(frame_count: int, score_data: dict) -> bool:
+    """During a live game the score and field screens take turns. With
+    no ball spot (halftime, a kickoff, between drives) the score screen
+    holds."""
+    if score_data.get('ball_on') is None:
+        return False
+    return (frame_count // FIELD_ROTATE_FRAMES) % 2 == 1
+
+
+SCRIMMAGE_BLUE: RGBColor = (70, 150, 255)
 
 
 def extract_broadcast(competition: dict) -> str | None:
@@ -504,6 +597,10 @@ class BearsDisplay:
                 'down_distance': situation['down_distance'],
                 'is_red_zone': situation['is_red_zone'],
                 'last_play': situation['last_play'],
+                'down_text': situation['down_text'],
+                'spot': situation['spot'],
+                'ball_on': situation['ball_on'],
+                'to_go': situation['to_go'],
             }
 
         except Exception as e:
@@ -696,7 +793,7 @@ class BearsDisplay:
                                 new_score is not None and
                                 new_score > prev_bears_score):
                             self._play_scoring_celebration(
-                                new_score - prev_bears_score)
+                                new_score - prev_bears_score, updated_data)
 
                         if new_score is not None:
                             prev_bears_score = new_score
@@ -713,10 +810,16 @@ class BearsDisplay:
                     score_data, win_gif_played)
 
                 self.manager.clear_canvas()
-                self._draw_sweater_header()
 
                 status = score_data['status']
-                if _is_live(score_data):
+                live = _is_live(score_data)
+                # The field screen has its own score strip, no header
+                on_field = live and show_field_screen(frame_count, score_data)
+                if not on_field:
+                    self._draw_sweater_header()
+                if on_field:
+                    self._draw_field_content(score_data)
+                elif live:
                     self._draw_live_content(score_data, frame_count)
                 elif status == 'STATUS_FINAL':
                     self._draw_final_content(score_data, frame_count)
@@ -795,14 +898,124 @@ class BearsDisplay:
     )
     FOOTBALL_BROWN: RGBColor = (185, 95, 30)
 
-    def _draw_possession_ball(self, x):
-        """Draw the 5x5 football at the given x (y20-24), beside the
-        crest of the team that has the ball"""
+    def _draw_possession_ball(self, x, y=20):
+        """Draw the 5x5 football at the given x (y20-24 by default),
+        beside the crest of the team that has the ball"""
         colors = {'b': self.FOOTBALL_BROWN, 'w': self.TEXT_WHITE}
         for row, line in enumerate(self.FOOTBALL_ICON):
             for col, cell in enumerate(line):
                 if cell in colors:
-                    self.manager.draw_pixel(x + col, 20 + row, *colors[cell])
+                    self.manager.draw_pixel(x + col, y + row, *colors[cell])
+
+    TURF: RGBColor = (0, 95, 30)
+    TURF_TO_GAIN: RGBColor = (40, 120, 40)   # dither over the yards needed
+    YARD_LINE: RGBColor = (150, 190, 150)
+    YARD_NUMBER: RGBColor = (200, 225, 200)
+    FIELD_TOP = 10
+    FIELD_ROWS = 29   # y10-38
+
+    def _draw_field_content(self, score_data):
+        """Field position screen: score strip (y0-8), the field zoomed to
+        48 yards around the ball at 2 px a yard (y10-38), then down &
+        distance and the spot (y41-47, the strip a play scroll borrows).
+        The team's end zone is on the left, so it always attacks right."""
+        opp_abbr = score_data['opponent_abbr']
+        self._draw_score_strip(score_data, opp_abbr)
+
+        scrimmage, first_down = field_markers(
+            score_data['ball_on'], score_data.get('to_go'),
+            score_data.get('possession'))
+        left = field_window(scrimmage, first_down)
+        top, rows = self.FIELD_TOP, self.FIELD_ROWS
+
+        def x_of(yard):
+            return (yard - left) * 2
+
+        field = Image.new('RGB', (96, rows), self.TURF)
+        draw = ImageDraw.Draw(field)
+        for yard in range(0, 101, 5):
+            x = x_of(yard)
+            if 0 <= x < 96:
+                color = (self.TEXT_WHITE if yard in (0, 50, 100)
+                         else self.YARD_LINE)
+                draw.line([(x, 0), (x, rows - 1)], fill=color)
+        for yard in range(1, 100):          # hash marks between the lines
+            x = x_of(yard)
+            if yard % 5 and 0 <= x < 96:
+                for y in (0, 9, rows - 10, rows - 1):
+                    field.putpixel((x, y), self.YARD_LINE)
+
+        opp_pack = next(
+            (p for p in NFL_TEAMS.values() if p.abbrev == opp_abbr), None)
+        opp_colors = ((opp_pack.primary_color, opp_pack.accent_color)
+                      if opp_pack else ((60, 60, 60), (150, 150, 150)))
+        # (first yard, last yard, colours, letters): the goal line itself
+        # stays white, so each end zone starts 1 px beyond it
+        end_zones = (
+            (x_of(-10), x_of(0) - 1, (self.PRIMARY, self.ACCENT),
+             self.nfl_team.abbrev),
+            (x_of(100) + 1, x_of(110), opp_colors, opp_abbr))
+        for x0, x1, (fill, outline), _ in end_zones:
+            if x1 >= 0 and x0 < 96:
+                draw.rectangle([x0, 0, x1, rows - 1],
+                               fill=fill, outline=outline)
+
+        scrim_x, first_x = x_of(scrimmage), x_of(first_down)
+        for x in range(min(scrim_x, first_x) + 1, max(scrim_x, first_x)):
+            for y in range(rows):
+                if (x + y) % 2 == 0 and field.getpixel((x, y)) == self.TURF:
+                    field.putpixel((x, y), self.TURF_TO_GAIN)
+        if first_down not in (0, 100):      # goal to go: the goal line is it
+            draw.line([(first_x, 0), (first_x, rows - 1)], fill=Colors.YELLOW)
+        draw.line([(scrim_x, 0), (scrim_x, rows - 1)], fill=SCRIMMAGE_BLUE)
+        self.manager.set_image(field, 0, top)
+
+        # Yard numbers along the bottom, skipped where a marker crosses
+        for yard in range(10, 100, 10):
+            x = x_of(yard)
+            if (8 <= x <= 88 and abs(x - scrim_x) > 8
+                    and abs(x - first_x) > 8):
+                tens = str((yard if yard <= 50 else 100 - yard) // 10)
+                self.manager.draw_text('ultra_micro', x - 4, top + rows - 3,
+                                       self.YARD_NUMBER, tens)
+                self.manager.draw_text('ultra_micro', x + 2, top + rows - 3,
+                                       self.YARD_NUMBER, '0')
+        # End zone lettering, top to bottom
+        for x0, x1, _, letters in end_zones:
+            x = (x0 + x1) // 2 - 1
+            if 0 <= x <= 92:
+                for i, letter in enumerate(letters[:3]):
+                    self.manager.draw_text(
+                        'ultra_micro', x, top + 11 + i * 6,
+                        self.TEXT_WHITE, letter)
+
+        self._draw_possession_ball(scrim_x - 2, top + rows // 2 - 2)
+
+        red_zone = score_data.get('is_red_zone')
+        alert = self._red_zone_alert_color()
+        down_text = score_data.get('down_text') or ''
+        self.manager.draw_text('tiny', 1, 47,
+                               alert if red_zone else self.TEXT_WHITE,
+                               down_text)
+        spot = score_data.get('spot') or ''
+        self.manager.draw_text('tiny', 95 - len(spot) * Fonts.CHAR_WIDTH_TINY,
+                               47, alert if red_zone else Colors.YELLOW, spot)
+
+    def _draw_score_strip(self, score_data, opp_abbr):
+        """Score and clock on one line (y0-8): CHI 7 | Q1 10:38 | 0 BUF"""
+        strip = Image.new('RGB', (96, 9), self.PRIMARY)
+        ImageDraw.Draw(strip).line([(0, 8), (95, 8)], fill=self.ACCENT)
+        self.manager.set_image(strip, 0, 0)
+        ours = f"{self.nfl_team.abbrev} {score_data['bears_score']}"
+        theirs = f"{score_data['opp_score']} {opp_abbr}"
+        self.manager.draw_text('tiny', 1, 7, self.TEXT_WHITE, ours)
+        self.manager.draw_text(
+            'tiny', 95 - len(theirs) * Fonts.CHAR_WIDTH_TINY, 7,
+            self.TEXT_WHITE, theirs)
+        clock = compact_game_clock(score_data.get('game_time') or '')
+        self.manager.draw_text(
+            'micro', _centred_x(clock, Fonts.CHAR_WIDTH_MICRO), 7,
+            self.ACCENT, clock)
 
     def _maybe_play_win_celebration(self, score_data, already_played):
         """Play the win GIF once when the final score shows a team win.
@@ -879,8 +1092,17 @@ class BearsDisplay:
         self.manager.set_image(original, 0, 0)
         self.manager.swap_canvas()
 
-    def _play_scoring_celebration(self, delta):
-        """Flash a scoring message for ~4 seconds when the Bears score"""
+    def _play_scoring_celebration(self, delta, score_data=None):
+        """Celebrate a team score: the end zone animation for a
+        touchdown, the kick through the uprights for a field goal, and a
+        ~4 second text flash for anything else (or when the scores to
+        print are not known)"""
+        if score_data is not None and delta in (6, 7, 8):
+            self._play_touchdown(score_data)
+            return
+        if score_data is not None and delta == 3:
+            self._play_field_goal(score_data)
+            return
         message = celebration_message(delta, self.nfl_team.short_name.upper())
         font, char_width = score_flash_font(message)
         x = max(0, (96 - len(message) * char_width) // 2)
@@ -892,6 +1114,142 @@ class BearsDisplay:
             self.manager.draw_text(font, x, 32, color, message)
             self.manager.swap_canvas()
             time.sleep(0.5)
+
+    # 15x17 referee signalling a score: 'k' black, 'w' white, 's' skin
+    REFEREE = (
+        '.s...........s.',
+        '.s...........s.',
+        '.w....kkk....w.',
+        '.k...sssss...k.',
+        '.w...sssss...w.',
+        '.k....sss....k.',
+        '.wkwkwkwkwkwkw.',
+        '....kwkwkwk....',
+        '....wkwkwkw....',
+        '....kwkwkwk....',
+        '....wkwkwkw....',
+        '....kwkwkwk....',
+        '....kkkkkkk....',
+        '....kk...kk....',
+        '....kk...kk....',
+        '....kk...kk....',
+        '...kkk...kkk...',
+    )
+    REFEREE_COLORS = {'k': (15, 15, 15), 'w': (255, 255, 255),
+                      's': (235, 180, 140)}
+    GOALPOST_YELLOW: RGBColor = (255, 215, 0)
+    NIGHT_SKY: RGBColor = (4, 8, 22)
+
+    def _play_touchdown(self, score_data):
+        """~5 s: end zone stripes sliding past, the crest, a referee with
+        both arms up, TOUCHDOWN! flashing and confetti in team colours"""
+        # One strip 24 px wider than the panel; each frame crops it one
+        # pixel further along (the stripe pattern repeats every 24)
+        stripe = tuple(int(a * 0.3 + p * 0.7)
+                       for a, p in zip(self.ACCENT, self.PRIMARY))
+        stripes = Image.new('RGB', (120, 48), self.PRIMARY)
+        pixels = stripes.load()
+        for y in range(48):
+            for x in range(120):
+                if ((x + y) // 6) % 4 == 0:
+                    pixels[x, y] = stripe
+
+        logo = self._get_team_logo(self.nfl_team.abbrev, 20)
+        name = self.nfl_team.short_name.upper()
+        # The name sits between the crest (to x23) and the referee (x78)
+        if len(name) * Fonts.CHAR_WIDTH_SMALL <= 54:
+            name_font, name_width = 'small_bold', Fonts.CHAR_WIDTH_SMALL
+        else:
+            name_font, name_width = 'tiny_bold', Fonts.CHAR_WIDTH_TINY
+        name_x = _centred_x(name, name_width, span=54, origin=24)
+        score = f"{score_data['bears_score']} - {score_data['opp_score']}"
+        confetti = (self.TEXT_WHITE, self.ACCENT, Colors.YELLOW)
+
+        for frame in range(50):
+            if is_shutdown_requested():
+                return
+            self.manager.clear_canvas()
+            shift = frame % 24
+            self.manager.set_image(stripes.crop((shift, 0, shift + 96, 48)))
+            if logo is not None:
+                self.manager.set_image(logo, 3, 2)
+            self._draw_sprite(self.REFEREE, 78, 3 + (frame // 4) % 2,
+                              self.REFEREE_COLORS)
+            self.manager.draw_text(name_font, name_x, 17,
+                                   self.TEXT_WHITE, name)
+            color = self.TEXT_WHITE if (frame // 3) % 2 == 0 else Colors.YELLOW
+            self.manager.draw_text('medium_bold', 4, 39, (0, 0, 0),
+                                   'TOUCHDOWN!')
+            self.manager.draw_text('medium_bold', 3, 38, color, 'TOUCHDOWN!')
+            self.manager.draw_text(
+                'tiny', _centred_x(score, Fonts.CHAR_WIDTH_TINY), 46,
+                self.TEXT_WHITE, score)
+            draw_effect(self.manager, 'confetti', frame * 0.26, 48, confetti)
+            self.manager.swap_canvas()
+            time.sleep(0.1)
+
+    def _draw_sprite(self, rows, x, y, colors):
+        for row, line in enumerate(rows):
+            for col, cell in enumerate(line):
+                if cell in colors:
+                    self.manager.draw_pixel(x + col, y + row, *colors[cell])
+
+    def _play_field_goal(self, score_data):
+        """~5 s, seen from behind the kicker: the ball climbs through the
+        uprights and shrinks into the distance, then IT'S GOOD! with the
+        kick distance (when the play text gives one) and the score"""
+        scene = Image.new('RGB', (96, 48), self.NIGHT_SKY)
+        draw = ImageDraw.Draw(scene)
+        draw.rectangle([0, 38, 95, 47], fill=self.TURF)
+        draw.line([(0, 38), (95, 38)], fill=self.YARD_LINE)
+        draw.rectangle([0, 34, 95, 37], fill=self.PRIMARY)   # end zone wall
+        draw.line([(0, 34), (95, 34)], fill=self.ACCENT)
+        post = self.GOALPOST_YELLOW
+        draw.rectangle([35, 4, 36, 25], fill=post)      # left upright
+        draw.rectangle([60, 4, 61, 25], fill=post)      # right upright
+        draw.rectangle([35, 24, 61, 25], fill=post)     # crossbar
+        draw.rectangle([47, 26, 48, 37], fill=post)     # stanchion
+
+        flight = 16
+        for frame in range(flight):
+            if is_shutdown_requested():
+                return
+            progress = frame / (flight - 1)
+            ball_x = int(40 + progress * 8)
+            ball_y = int(44 - math.sin(progress * math.pi * 0.6) * 34)
+            size = 3 if progress < 0.45 else 2 if progress < 0.8 else 1
+            self.manager.clear_canvas()
+            self.manager.set_image(scene)
+            for dx in range(size):
+                for dy in range(size):
+                    self.manager.draw_pixel(ball_x + dx, ball_y + dy,
+                                            *self.FOOTBALL_BROWN)
+            self.manager.swap_canvas()
+            time.sleep(0.11)
+
+        abbrev = self.nfl_team.abbrev
+        ours, theirs = score_data['bears_score'], score_data['opp_score']
+        distance = field_goal_distance(score_data.get('last_play'))
+        line = f'{distance} YD FG  {abbrev} {ours}-{theirs}'
+        if distance is None or len(line) * Fonts.CHAR_WIDTH_TINY > 96:
+            line = f"{abbrev} {ours} - {score_data['opponent_abbr']} {theirs}"
+        banner = Image.new('RGB', (96, 10), self.PRIMARY)
+        ImageDraw.Draw(banner).line([(0, 0), (95, 0)], fill=self.ACCENT)
+
+        for frame in range(30):
+            if is_shutdown_requested():
+                return
+            self.manager.clear_canvas()
+            self.manager.set_image(scene)
+            self.manager.set_image(banner, 0, 38)
+            color = Colors.YELLOW if (frame // 3) % 2 == 0 else self.TEXT_WHITE
+            self.manager.draw_text('small_bold', 1, 14, color, "IT'S")
+            self.manager.draw_text('small_bold', 66, 14, color, 'GOOD!')
+            self.manager.draw_text(
+                'tiny', _centred_x(line, Fonts.CHAR_WIDTH_TINY), 46,
+                self.TEXT_WHITE, line)
+            self.manager.swap_canvas()
+            time.sleep(0.11)
 
     def _draw_pregame_content(self, game):
         """Draw the pregame card: opponent, kickoff, countdown, week/TV"""

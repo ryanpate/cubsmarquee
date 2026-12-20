@@ -32,7 +32,7 @@ sudo systemctl start cubs-scoreboard
 | File | Purpose |
 |------|---------|
 | `weather_display.py` | Open-Meteo weather with animated effects (rain, snow, clouds) |
-| `bears_display.py` | Chicago Bears NFL scores and game info |
+| `bears_display.py` | NFL scores and game info. During a live game the score screen and a field position screen (48 yards around the ball at 2 px a yard; the team always attacks right) swap every 10 s; with no ball spot (halftime, kickoffs) the score screen holds. A team touchdown plays the end zone animation and a field goal the kick through the uprights |
 | `ncaab_display.py` | College basketball: next game / live score / final, team rank card + AP Top 25, conference standings, news, facts |
 | `pga_display.py` | PGA Tour leaderboard and golf facts |
 | `holiday_display.py` | Holiday calendar (18 holidays, incl. Easter by calculation), title card + picture band with facts, and the code-drawn effects (snow, leaves, hearts, confetti, fireworks, twinkle). Silent on every other day |
