@@ -17,6 +17,7 @@ from rss_fetch import fetch_feed, is_probably_english
 from weather_display import WeatherDisplay
 from bears_display import BearsDisplay
 from nfl_scores_display import NFLScoresDisplay
+from nhl_display import HockeyDisplay, NHLScoresDisplay
 from ncaab_display import CollegeBasketballDisplay
 from pga_display import PGADisplay
 from bible_display import BibleDisplay
@@ -79,6 +80,9 @@ class OffSeasonHandler:
             for pack in ncaab_packs[1:]]
         self.nfl_scores_display: NFLScoresDisplay = NFLScoresDisplay(
             scoreboard_manager)
+        self.hockey_display: HockeyDisplay = HockeyDisplay(scoreboard_manager)
+        self.nhl_scores_display: NHLScoresDisplay = NHLScoresDisplay(
+            scoreboard_manager)
         self.pga_display: PGADisplay = PGADisplay(scoreboard_manager)
         self.bible_display: BibleDisplay = BibleDisplay(scoreboard_manager)
         self.newsmax_display: NewsmaxDisplay = NewsmaxDisplay(scoreboard_manager)
@@ -133,6 +137,8 @@ class OffSeasonHandler:
             'bears': GameConfig.BEARS_DISPLAY_DURATION,
             'bears_news': GameConfig.BEARS_NEWS_DURATION,
             'ncaab': GameConfig.NCAAB_DISPLAY_DURATION,
+            'nhl': GameConfig.NHL_DISPLAY_DURATION,
+            'nhl_standings': GameConfig.NHL_STANDINGS_DURATION,
             'ncaab_rankings': GameConfig.NCAAB_RANKINGS_DURATION,
             'ncaab_standings': GameConfig.NCAAB_STANDINGS_DURATION,
             'ncaab_news': GameConfig.NCAAB_NEWS_DURATION,
@@ -214,6 +220,9 @@ class OffSeasonHandler:
             'enable_bears': True,    # Enable/disable Bears display
             'enable_bears_news': True,  # Enable/disable Bears breaking news
             'enable_nfl_scores': True,  # Every NFL game of the week
+            'enable_nhl': True,  # Hockey team game screens
+            'enable_nhl_scores': True,  # Every NHL game of the day
+            'enable_nhl_standings': True,  # Hockey division standings
             'enable_ncaab': True,  # College basketball game screens
             'enable_ncaab_rankings': True,  # Team poll card + AP Top 25
             'enable_ncaab_standings': True,  # Conference standings
@@ -678,6 +687,52 @@ class OffSeasonHandler:
         game today that is a cached-schedule lookup."""
         return self._ncaab_live() and not self.mlb_game_active()
 
+    def _is_hockey_season(self) -> bool:
+        """Hockey season is whatever the team's schedule says, so the
+        preseason and the playoffs count without a date range"""
+        try:
+            return bool(self.hockey_display.has_game_within())
+        except Exception as e:
+            print(f"Hockey season check failed: {e}")
+            return False
+
+    def _nhl_live(self) -> bool:
+        """True when the hockey game screen is enabled and the team is
+        playing right now. Any failure reads as not live."""
+        if not self.config.get('enable_nhl', True):
+            return False
+        try:
+            return self.hockey_display.live_game() is not None
+        except Exception as e:
+            print(f"Hockey live check failed: {e}")
+            return False
+
+    def _nhl_plays_today(self) -> bool:
+        """True when the hockey game screen is enabled and the cached
+        schedule has a game to follow now. No network call."""
+        if not self.config.get('enable_nhl', True):
+            return False
+        try:
+            return bool(self.hockey_display.plays_today())
+        except Exception:
+            return False
+
+    def nhl_fills_idle_screen(self) -> bool:
+        """True during the MLB season when the hockey team is playing and
+        no MLB game is on: October, and the playoffs in April to June.
+        Hockey is checked first: on an off day that is a cached-schedule
+        lookup."""
+        return self._nhl_live() and not self.mlb_game_active()
+
+    def show_live_nhl(self, yield_to=None, duration=None) -> None:
+        """Put the live hockey game on screen: until it is final, or for
+        `duration` seconds when given"""
+        if duration is not None:
+            self.hockey_display.display_game_info(duration=duration)
+            return
+        self.hockey_display.display_game_info(
+            loop_until_final=True, yield_to=yield_to)
+
     def _is_golf_season(self):
         """
         Determine if it's currently golf season
@@ -731,25 +786,35 @@ class OffSeasonHandler:
                     nfl_live = (display_mode == 'auto'
                                 and self._off_season_nfl_live())
                     ncaab_live = display_mode == 'auto' and self._ncaab_live()
-                    if nfl_live and ncaab_live:
-                        # Both teams playing at once: neither is hidden
-                        # behind the other, they take turns.
-                        print("Live NFL and college basketball games - "
-                              "alternating")
+                    nhl_live = display_mode == 'auto' and self._nhl_live()
+                    live_shows = [show for on, show in (
+                        (nfl_live, self.show_live_nfl),
+                        (ncaab_live, self.show_live_ncaab),
+                        (nhl_live, self.show_live_nhl)) if on]
+                    if len(live_shows) > 1:
+                        # Teams playing at once: none is hidden behind
+                        # another, they take turns.
+                        print("More than one live game - alternating")
                         started = time.time()
-                        self.show_live_nfl(duration=self.SHARED_LIVE_SECONDS)
-                        self.show_live_ncaab(
-                            duration=self.SHARED_LIVE_SECONDS)
+                        for show in live_shows:
+                            show(duration=self.SHARED_LIVE_SECONDS)
                         time.sleep(max(0, self.NFL_LIVE_MIN_SECONDS
                                        - (time.time() - started)))
                         continue
                     if nfl_live:
                         print("Live NFL game - showing it until final")
                         started = time.time()
-                        # Only on a basketball game day is there a tip-off
-                        # to hand half the screen time to
-                        if self._ncaab_plays_today():
-                            self.show_live_nfl(yield_to=self._ncaab_live)
+                        # Only on another sport's game day is there a
+                        # start to hand part of the screen time to
+                        starts = [live for plays, live in (
+                            (self._ncaab_plays_today, self._ncaab_live),
+                            (self._nhl_plays_today, self._nhl_live))
+                            if plays()]
+                        if len(starts) == 1:
+                            self.show_live_nfl(yield_to=starts[0])
+                        elif starts:
+                            self.show_live_nfl(
+                                yield_to=lambda: any(s() for s in starts))
                         else:
                             self.show_live_nfl()
                         time.sleep(max(0, self.NFL_LIVE_MIN_SECONDS
@@ -761,7 +826,20 @@ class OffSeasonHandler:
                         started = time.time()
                         self.show_live_ncaab(
                             yield_to=lambda: (self._off_season_nfl_live()
-                                              or self._nfl_takeover_pending()))
+                                              or self._nfl_takeover_pending()
+                                              or self._nhl_live()))
+                        time.sleep(max(0, self.NFL_LIVE_MIN_SECONDS
+                                       - (time.time() - started)))
+                        if self._nfl_takeover_pending():
+                            return
+                        continue
+                    if nhl_live:
+                        print("Live hockey game - showing it until final")
+                        started = time.time()
+                        self.show_live_nhl(
+                            yield_to=lambda: (self._off_season_nfl_live()
+                                              or self._nfl_takeover_pending()
+                                              or self._ncaab_live()))
                         time.sleep(max(0, self.NFL_LIVE_MIN_SECONDS
                                        - (time.time() - started)))
                         if self._nfl_takeover_pending():
@@ -784,7 +862,8 @@ class OffSeasonHandler:
                         return takeover['pending'] or (
                             display_mode == 'auto'
                             and (self._off_season_nfl_live()
-                                 or self._ncaab_live()))
+                                 or self._ncaab_live()
+                                 or self._nhl_live()))
 
                     self._display_rotation_cycle(
                         between_callback=_takeover_wanted)
@@ -963,6 +1042,32 @@ class OffSeasonHandler:
             if shown is not False and _tick():
                 return
 
+        # Hockey: the team's game screen, then every NHL game of the day
+        hockey_wanted = any(self.config.get(key, True) for key in (
+            'enable_nhl', 'enable_nhl_scores', 'enable_nhl_standings'))
+        hockey_season = hockey_wanted and self._is_hockey_season()
+
+        def _hockey_segment(config_key, show):
+            """Run one hockey segment when it is enabled and in season.
+            `show` returns False when it drew nothing, which skips the
+            interstitial. Returns True to abort the rotation."""
+            if not (hockey_season and self.config.get(config_key, True)):
+                return False
+            try:
+                drew = show()
+            except Exception as e:
+                print(f"Error in hockey display ({config_key}): {e}")
+                drew = False
+            return drew is not False and _tick()
+
+        if _hockey_segment('enable_nhl', lambda: (
+                self.hockey_display.display_game_info(
+                    duration=self.rotation_schedule['nhl'] * 60))):
+            return
+        if _hockey_segment('enable_nhl_scores',
+                           lambda: self.nhl_scores_display.display_scores()):
+            return
+
         def _basketball_segment(name, config_key, show):
             """Run one college basketball segment, once per chosen team
             in season, when it is enabled. `show` is given the team's
@@ -1071,6 +1176,10 @@ class OffSeasonHandler:
         if _basketball_segment('standings', 'enable_ncaab_standings', lambda display: (
                 display.display_standings(
                     duration=self.rotation_schedule['ncaab_standings'] * 60))):
+            return
+        if _hockey_segment('enable_nhl_standings', lambda: (
+                self.hockey_display.display_standings(
+                    duration=self.rotation_schedule['nhl_standings'] * 60))):
             return
 
         # Display PGA Tour info if it's golf season and enabled

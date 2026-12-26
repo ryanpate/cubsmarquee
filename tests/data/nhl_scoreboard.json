@@ -1,0 +1,708 @@
+{
+ "events": [
+  {
+   "id": "401892994",
+   "date": "2026-12-26T23:00Z",
+   "shortName": "TB @ FLA",
+   "competitions": [
+    {
+     "status": {
+      "period": 0,
+      "displayClock": "0:00",
+      "type": {
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "shortDetail": "12/26 - 6:00 PM EST"
+      }
+     },
+     "broadcasts": [],
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "0",
+       "winner": null,
+       "linescores": [],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "861"
+        },
+        {
+         "name": "goals",
+         "displayValue": "123"
+        }
+       ],
+       "team": {
+        "id": "26",
+        "abbreviation": "FLA",
+        "shortDisplayName": "Panthers"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "0",
+       "winner": null,
+       "linescores": [],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "817"
+        },
+        {
+         "name": "goals",
+         "displayValue": "115"
+        }
+       ],
+       "team": {
+        "id": "20",
+        "abbreviation": "TB",
+        "shortDisplayName": "Lightning"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401892995",
+   "date": "2026-12-27T00:00Z",
+   "shortName": "NYI @ BOS",
+   "competitions": [
+    {
+     "status": {
+      "period": 0,
+      "displayClock": "0:00",
+      "type": {
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "shortDetail": "12/26 - 7:00 PM EST"
+      }
+     },
+     "broadcasts": [],
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "0",
+       "winner": null,
+       "linescores": [],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "939"
+        },
+        {
+         "name": "goals",
+         "displayValue": "122"
+        }
+       ],
+       "team": {
+        "id": "1",
+        "abbreviation": "BOS",
+        "shortDisplayName": "Bruins"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "0",
+       "winner": null,
+       "linescores": [],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "982"
+        },
+        {
+         "name": "goals",
+         "displayValue": "108"
+        }
+       ],
+       "team": {
+        "id": "12",
+        "abbreviation": "NYI",
+        "shortDisplayName": "Islanders"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401892996",
+   "date": "2026-12-27T00:00Z",
+   "shortName": "NJ @ BUF",
+   "competitions": [
+    {
+     "status": {
+      "period": 0,
+      "displayClock": "0:00",
+      "type": {
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "shortDetail": "12/26 - 7:00 PM EST"
+      }
+     },
+     "broadcasts": [],
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "0",
+       "winner": null,
+       "linescores": [],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "906"
+        },
+        {
+         "name": "goals",
+         "displayValue": "121"
+        }
+       ],
+       "team": {
+        "id": "2",
+        "abbreviation": "BUF",
+        "shortDisplayName": "Sabres"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "0",
+       "winner": null,
+       "linescores": [],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "876"
+        },
+        {
+         "name": "goals",
+         "displayValue": "150"
+        }
+       ],
+       "team": {
+        "id": "11",
+        "abbreviation": "NJ",
+        "shortDisplayName": "Devils"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401892997",
+   "date": "2026-12-27T00:00Z",
+   "shortName": "TOR @ MTL",
+   "competitions": [
+    {
+     "status": {
+      "period": 0,
+      "displayClock": "0:00",
+      "type": {
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "shortDetail": "12/26 - 7:00 PM EST"
+      }
+     },
+     "broadcasts": [],
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "0",
+       "winner": null,
+       "linescores": [],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "922"
+        },
+        {
+         "name": "goals",
+         "displayValue": "109"
+        }
+       ],
+       "team": {
+        "id": "10",
+        "abbreviation": "MTL",
+        "shortDisplayName": "Canadiens"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "0",
+       "winner": null,
+       "linescores": [],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "1023"
+        },
+        {
+         "name": "goals",
+         "displayValue": "108"
+        }
+       ],
+       "team": {
+        "id": "21",
+        "abbreviation": "TOR",
+        "shortDisplayName": "Maple Leafs"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401892999",
+   "date": "2026-12-27T00:00Z",
+   "shortName": "PIT @ CAR",
+   "competitions": [
+    {
+     "status": {
+      "period": 0,
+      "displayClock": "0:00",
+      "type": {
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "shortDetail": "12/26 - 7:00 PM EST"
+      }
+     },
+     "broadcasts": [],
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "0",
+       "winner": null,
+       "linescores": [],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "751"
+        },
+        {
+         "name": "goals",
+         "displayValue": "143"
+        }
+       ],
+       "team": {
+        "id": "7",
+        "abbreviation": "CAR",
+        "shortDisplayName": "Hurricanes"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "0",
+       "winner": null,
+       "linescores": [],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "903"
+        },
+        {
+         "name": "goals",
+         "displayValue": "112"
+        }
+       ],
+       "team": {
+        "id": "16",
+        "abbreviation": "PIT",
+        "shortDisplayName": "Penguins"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401893000",
+   "date": "2026-12-27T00:00Z",
+   "shortName": "DET @ NSH",
+   "competitions": [
+    {
+     "status": {
+      "period": 0,
+      "displayClock": "0:00",
+      "type": {
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "shortDetail": "12/26 - 7:00 PM EST"
+      }
+     },
+     "broadcasts": [],
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "0",
+       "winner": null,
+       "linescores": [],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "960"
+        },
+        {
+         "name": "goals",
+         "displayValue": "118"
+        }
+       ],
+       "team": {
+        "id": "27",
+        "abbreviation": "NSH",
+        "shortDisplayName": "Predators"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "0",
+       "winner": null,
+       "linescores": [],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "810"
+        },
+        {
+         "name": "goals",
+         "displayValue": "99"
+        }
+       ],
+       "team": {
+        "id": "5",
+        "abbreviation": "DET",
+        "shortDisplayName": "Red Wings"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401893001",
+   "date": "2026-12-27T00:00Z",
+   "shortName": "WPG @ MIN",
+   "competitions": [
+    {
+     "status": {
+      "period": 0,
+      "displayClock": "0:00",
+      "type": {
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "shortDetail": "12/26 - 7:00 PM EST"
+      }
+     },
+     "broadcasts": [],
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "0",
+       "winner": null,
+       "linescores": [],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "870"
+        },
+        {
+         "name": "goals",
+         "displayValue": "135"
+        }
+       ],
+       "team": {
+        "id": "30",
+        "abbreviation": "MIN",
+        "shortDisplayName": "Wild"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "0",
+       "winner": null,
+       "linescores": [],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "1026"
+        },
+        {
+         "name": "goals",
+         "displayValue": "118"
+        }
+       ],
+       "team": {
+        "id": "28",
+        "abbreviation": "WPG",
+        "shortDisplayName": "Jets"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401892998",
+   "date": "2026-12-27T01:00Z",
+   "shortName": "CBJ @ WSH",
+   "competitions": [
+    {
+     "status": {
+      "period": 0,
+      "displayClock": "0:00",
+      "type": {
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "shortDetail": "12/26 - 8:00 PM EST"
+      }
+     },
+     "broadcasts": [],
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "0",
+       "winner": null,
+       "linescores": [],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "757"
+        },
+        {
+         "name": "goals",
+         "displayValue": "121"
+        }
+       ],
+       "team": {
+        "id": "23",
+        "abbreviation": "WSH",
+        "shortDisplayName": "Capitals"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "0",
+       "winner": null,
+       "linescores": [],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "902"
+        },
+        {
+         "name": "goals",
+         "displayValue": "97"
+        }
+       ],
+       "team": {
+        "id": "29",
+        "abbreviation": "CBJ",
+        "shortDisplayName": "Blue Jackets"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401893002",
+   "date": "2026-12-27T03:00Z",
+   "shortName": "VAN @ CGY",
+   "competitions": [
+    {
+     "status": {
+      "period": 0,
+      "displayClock": "0:00",
+      "type": {
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "shortDetail": "12/26 - 10:00 PM EST"
+      }
+     },
+     "broadcasts": [],
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "0",
+       "winner": null,
+       "linescores": [],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "1017"
+        },
+        {
+         "name": "goals",
+         "displayValue": "94"
+        }
+       ],
+       "team": {
+        "id": "3",
+        "abbreviation": "CGY",
+        "shortDisplayName": "Flames"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "0",
+       "winner": null,
+       "linescores": [],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "993"
+        },
+        {
+         "name": "goals",
+         "displayValue": "101"
+        }
+       ],
+       "team": {
+        "id": "22",
+        "abbreviation": "VAN",
+        "shortDisplayName": "Canucks"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401893003",
+   "date": "2026-12-27T03:00Z",
+   "shortName": "UTA @ LA",
+   "competitions": [
+    {
+     "status": {
+      "period": 0,
+      "displayClock": "0:00",
+      "type": {
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "shortDetail": "12/26 - 10:00 PM EST"
+      }
+     },
+     "broadcasts": [],
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "0",
+       "winner": null,
+       "linescores": [],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "869"
+        },
+        {
+         "name": "goals",
+         "displayValue": "108"
+        }
+       ],
+       "team": {
+        "id": "8",
+        "abbreviation": "LA",
+        "shortDisplayName": "Kings"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "0",
+       "winner": null,
+       "linescores": [],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "875"
+        },
+        {
+         "name": "goals",
+         "displayValue": "122"
+        }
+       ],
+       "team": {
+        "id": "129764",
+        "abbreviation": "UTA",
+        "shortDisplayName": "Mammoth"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401893004",
+   "date": "2026-12-27T03:00Z",
+   "shortName": "VGK @ SJ",
+   "competitions": [
+    {
+     "status": {
+      "period": 0,
+      "displayClock": "0:00",
+      "type": {
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "shortDetail": "12/26 - 10:00 PM EST"
+      }
+     },
+     "broadcasts": [],
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "0",
+       "winner": null,
+       "linescores": [],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "1061"
+        },
+        {
+         "name": "goals",
+         "displayValue": "113"
+        }
+       ],
+       "team": {
+        "id": "18",
+        "abbreviation": "SJ",
+        "shortDisplayName": "Sharks"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "0",
+       "winner": null,
+       "linescores": [],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "879"
+        },
+        {
+         "name": "goals",
+         "displayValue": "127"
+        }
+       ],
+       "team": {
+        "id": "37",
+        "abbreviation": "VGK",
+        "shortDisplayName": "Golden Knights"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

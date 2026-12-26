@@ -1,0 +1,1098 @@
+{
+ "children": [
+  {
+   "name": "Eastern Conference",
+   "children": [
+    {
+     "name": "Atlantic Division",
+     "standings": {
+      "entries": [
+       {
+        "team": {
+         "id": "14",
+         "abbreviation": "OTT"
+        },
+        "stats": [
+         {
+          "name": "otLosses",
+          "displayValue": "5",
+          "value": 5.0
+         },
+         {
+          "name": "gamesPlayed",
+          "displayValue": "38",
+          "value": 38.0
+         },
+         {
+          "name": "losses",
+          "displayValue": "10",
+          "value": 10.0
+         },
+         {
+          "name": "points",
+          "displayValue": "51",
+          "value": 51.0
+         },
+         {
+          "name": "wins",
+          "displayValue": "23",
+          "value": 23.0
+         }
+        ]
+       },
+       {
+        "team": {
+         "id": "26",
+         "abbreviation": "FLA"
+        },
+        "stats": [
+         {
+          "name": "otLosses",
+          "displayValue": "5",
+          "value": 5.0
+         },
+         {
+          "name": "gamesPlayed",
+          "displayValue": "37",
+          "value": 37.0
+         },
+         {
+          "name": "losses",
+          "displayValue": "11",
+          "value": 11.0
+         },
+         {
+          "name": "points",
+          "displayValue": "47",
+          "value": 47.0
+         },
+         {
+          "name": "wins",
+          "displayValue": "21",
+          "value": 21.0
+         }
+        ]
+       },
+       {
+        "team": {
+         "id": "20",
+         "abbreviation": "TB"
+        },
+        "stats": [
+         {
+          "name": "otLosses",
+          "displayValue": "5",
+          "value": 5.0
+         },
+         {
+          "name": "gamesPlayed",
+          "displayValue": "37",
+          "value": 37.0
+         },
+         {
+          "name": "losses",
+          "displayValue": "12",
+          "value": 12.0
+         },
+         {
+          "name": "points",
+          "displayValue": "45",
+          "value": 45.0
+         },
+         {
+          "name": "wins",
+          "displayValue": "20",
+          "value": 20.0
+         }
+        ]
+       },
+       {
+        "team": {
+         "id": "10",
+         "abbreviation": "MTL"
+        },
+        "stats": [
+         {
+          "name": "otLosses",
+          "displayValue": "8",
+          "value": 8.0
+         },
+         {
+          "name": "gamesPlayed",
+          "displayValue": "38",
+          "value": 38.0
+         },
+         {
+          "name": "losses",
+          "displayValue": "12",
+          "value": 12.0
+         },
+         {
+          "name": "points",
+          "displayValue": "44",
+          "value": 44.0
+         },
+         {
+          "name": "wins",
+          "displayValue": "18",
+          "value": 18.0
+         }
+        ]
+       },
+       {
+        "team": {
+         "id": "2",
+         "abbreviation": "BUF"
+        },
+        "stats": [
+         {
+          "name": "otLosses",
+          "displayValue": "5",
+          "value": 5.0
+         },
+         {
+          "name": "gamesPlayed",
+          "displayValue": "37",
+          "value": 37.0
+         },
+         {
+          "name": "losses",
+          "displayValue": "13",
+          "value": 13.0
+         },
+         {
+          "name": "points",
+          "displayValue": "43",
+          "value": 43.0
+         },
+         {
+          "name": "wins",
+          "displayValue": "19",
+          "value": 19.0
+         }
+        ]
+       },
+       {
+        "team": {
+         "id": "1",
+         "abbreviation": "BOS"
+        },
+        "stats": [
+         {
+          "name": "otLosses",
+          "displayValue": "1",
+          "value": 1.0
+         },
+         {
+          "name": "gamesPlayed",
+          "displayValue": "37",
+          "value": 37.0
+         },
+         {
+          "name": "losses",
+          "displayValue": "17",
+          "value": 17.0
+         },
+         {
+          "name": "points",
+          "displayValue": "39",
+          "value": 39.0
+         },
+         {
+          "name": "wins",
+          "displayValue": "19",
+          "value": 19.0
+         }
+        ]
+       },
+       {
+        "team": {
+         "id": "5",
+         "abbreviation": "DET"
+        },
+        "stats": [
+         {
+          "name": "otLosses",
+          "displayValue": "5",
+          "value": 5.0
+         },
+         {
+          "name": "gamesPlayed",
+          "displayValue": "37",
+          "value": 37.0
+         },
+         {
+          "name": "losses",
+          "displayValue": "18",
+          "value": 18.0
+         },
+         {
+          "name": "points",
+          "displayValue": "33",
+          "value": 33.0
+         },
+         {
+          "name": "wins",
+          "displayValue": "14",
+          "value": 14.0
+         }
+        ]
+       },
+       {
+        "team": {
+         "id": "21",
+         "abbreviation": "TOR"
+        },
+        "stats": [
+         {
+          "name": "otLosses",
+          "displayValue": "6",
+          "value": 6.0
+         },
+         {
+          "name": "gamesPlayed",
+          "displayValue": "39",
+          "value": 39.0
+         },
+         {
+          "name": "losses",
+          "displayValue": "21",
+          "value": 21.0
+         },
+         {
+          "name": "points",
+          "displayValue": "30",
+          "value": 30.0
+         },
+         {
+          "name": "wins",
+          "displayValue": "12",
+          "value": 12.0
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "name": "Metropolitan Division",
+     "standings": {
+      "entries": [
+       {
+        "team": {
+         "id": "7",
+         "abbreviation": "CAR"
+        },
+        "stats": [
+         {
+          "name": "otLosses",
+          "displayValue": "3",
+          "value": 3.0
+         },
+         {
+          "name": "gamesPlayed",
+          "displayValue": "36",
+          "value": 36.0
+         },
+         {
+          "name": "losses",
+          "displayValue": "6",
+          "value": 6.0
+         },
+         {
+          "name": "points",
+          "displayValue": "57",
+          "value": 57.0
+         },
+         {
+          "name": "wins",
+          "displayValue": "27",
+          "value": 27.0
+         }
+        ]
+       },
+       {
+        "team": {
+         "id": "11",
+         "abbreviation": "NJ"
+        },
+        "stats": [
+         {
+          "name": "otLosses",
+          "displayValue": "0",
+          "value": 0.0
+         },
+         {
+          "name": "gamesPlayed",
+          "displayValue": "38",
+          "value": 38.0
+         },
+         {
+          "name": "losses",
+          "displayValue": "11",
+          "value": 11.0
+         },
+         {
+          "name": "points",
+          "displayValue": "54",
+          "value": 54.0
+         },
+         {
+          "name": "wins",
+          "displayValue": "27",
+          "value": 27.0
+         }
+        ]
+       },
+       {
+        "team": {
+         "id": "12",
+         "abbreviation": "NYI"
+        },
+        "stats": [
+         {
+          "name": "otLosses",
+          "displayValue": "7",
+          "value": 7.0
+         },
+         {
+          "name": "gamesPlayed",
+          "displayValue": "37",
+          "value": 37.0
+         },
+         {
+          "name": "losses",
+          "displayValue": "12",
+          "value": 12.0
+         },
+         {
+          "name": "points",
+          "displayValue": "43",
+          "value": 43.0
+         },
+         {
+          "name": "wins",
+          "displayValue": "18",
+          "value": 18.0
+         }
+        ]
+       },
+       {
+        "team": {
+         "id": "13",
+         "abbreviation": "NYR"
+        },
+        "stats": [
+         {
+          "name": "otLosses",
+          "displayValue": "3",
+          "value": 3.0
+         },
+         {
+          "name": "gamesPlayed",
+          "displayValue": "38",
+          "value": 38.0
+         },
+         {
+          "name": "losses",
+          "displayValue": "16",
+          "value": 16.0
+         },
+         {
+          "name": "points",
+          "displayValue": "41",
+          "value": 41.0
+         },
+         {
+          "name": "wins",
+          "displayValue": "19",
+          "value": 19.0
+         }
+        ]
+       },
+       {
+        "team": {
+         "id": "23",
+         "abbreviation": "WSH"
+        },
+        "stats": [
+         {
+          "name": "otLosses",
+          "displayValue": "0",
+          "value": 0.0
+         },
+         {
+          "name": "gamesPlayed",
+          "displayValue": "34",
+          "value": 34.0
+         },
+         {
+          "name": "losses",
+          "displayValue": "15",
+          "value": 15.0
+         },
+         {
+          "name": "points",
+          "displayValue": "38",
+          "value": 38.0
+         },
+         {
+          "name": "wins",
+          "displayValue": "19",
+          "value": 19.0
+         }
+        ]
+       },
+       {
+        "team": {
+         "id": "29",
+         "abbreviation": "CBJ"
+        },
+        "stats": [
+         {
+          "name": "otLosses",
+          "displayValue": "1",
+          "value": 1.0
+         },
+         {
+          "name": "gamesPlayed",
+          "displayValue": "36",
+          "value": 36.0
+         },
+         {
+          "name": "losses",
+          "displayValue": "17",
+          "value": 17.0
+         },
+         {
+          "name": "points",
+          "displayValue": "37",
+          "value": 37.0
+         },
+         {
+          "name": "wins",
+          "displayValue": "18",
+          "value": 18.0
+         }
+        ]
+       },
+       {
+        "team": {
+         "id": "15",
+         "abbreviation": "PHI"
+        },
+        "stats": [
+         {
+          "name": "otLosses",
+          "displayValue": "7",
+          "value": 7.0
+         },
+         {
+          "name": "gamesPlayed",
+          "displayValue": "39",
+          "value": 39.0
+         },
+         {
+          "name": "losses",
+          "displayValue": "17",
+          "value": 17.0
+         },
+         {
+          "name": "points",
+          "displayValue": "37",
+          "value": 37.0
+         },
+         {
+          "name": "wins",
+          "displayValue": "15",
+          "value": 15.0
+         }
+        ]
+       },
+       {
+        "team": {
+         "id": "16",
+         "abbreviation": "PIT"
+        },
+        "stats": [
+         {
+          "name": "otLosses",
+          "displayValue": "3",
+          "value": 3.0
+         },
+         {
+          "name": "gamesPlayed",
+          "displayValue": "37",
+          "value": 37.0
+         },
+         {
+          "name": "losses",
+          "displayValue": "19",
+          "value": 19.0
+         },
+         {
+          "name": "points",
+          "displayValue": "33",
+          "value": 33.0
+         },
+         {
+          "name": "wins",
+          "displayValue": "15",
+          "value": 15.0
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "Western Conference",
+   "children": [
+    {
+     "name": "Central Division",
+     "standings": {
+      "entries": [
+       {
+        "team": {
+         "id": "30",
+         "abbreviation": "MIN"
+        },
+        "stats": [
+         {
+          "name": "otLosses",
+          "displayValue": "7",
+          "value": 7.0
+         },
+         {
+          "name": "gamesPlayed",
+          "displayValue": "39",
+          "value": 39.0
+         },
+         {
+          "name": "losses",
+          "displayValue": "8",
+          "value": 8.0
+         },
+         {
+          "name": "points",
+          "displayValue": "55",
+          "value": 55.0
+         },
+         {
+          "name": "wins",
+          "displayValue": "24",
+          "value": 24.0
+         }
+        ]
+       },
+       {
+        "team": {
+         "id": "17",
+         "abbreviation": "COL"
+        },
+        "stats": [
+         {
+          "name": "otLosses",
+          "displayValue": "5",
+          "value": 5.0
+         },
+         {
+          "name": "gamesPlayed",
+          "displayValue": "36",
+          "value": 36.0
+         },
+         {
+          "name": "losses",
+          "displayValue": "9",
+          "value": 9.0
+         },
+         {
+          "name": "points",
+          "displayValue": "49",
+          "value": 49.0
+         },
+         {
+          "name": "wins",
+          "displayValue": "22",
+          "value": 22.0
+         }
+        ]
+       },
+       {
+        "team": {
+         "id": "9",
+         "abbreviation": "DAL"
+        },
+        "stats": [
+         {
+          "name": "otLosses",
+          "displayValue": "2",
+          "value": 2.0
+         },
+         {
+          "name": "gamesPlayed",
+          "displayValue": "36",
+          "value": 36.0
+         },
+         {
+          "name": "losses",
+          "displayValue": "12",
+          "value": 12.0
+         },
+         {
+          "name": "points",
+          "displayValue": "46",
+          "value": 46.0
+         },
+         {
+          "name": "wins",
+          "displayValue": "22",
+          "value": 22.0
+         }
+        ]
+       },
+       {
+        "team": {
+         "id": "27",
+         "abbreviation": "NSH"
+        },
+        "stats": [
+         {
+          "name": "otLosses",
+          "displayValue": "8",
+          "value": 8.0
+         },
+         {
+          "name": "gamesPlayed",
+          "displayValue": "37",
+          "value": 37.0
+         },
+         {
+          "name": "losses",
+          "displayValue": "10",
+          "value": 10.0
+         },
+         {
+          "name": "points",
+          "displayValue": "46",
+          "value": 46.0
+         },
+         {
+          "name": "wins",
+          "displayValue": "19",
+          "value": 19.0
+         }
+        ]
+       },
+       {
+        "team": {
+         "id": "19",
+         "abbreviation": "STL"
+        },
+        "stats": [
+         {
+          "name": "otLosses",
+          "displayValue": "4",
+          "value": 4.0
+         },
+         {
+          "name": "gamesPlayed",
+          "displayValue": "39",
+          "value": 39.0
+         },
+         {
+          "name": "losses",
+          "displayValue": "14",
+          "value": 14.0
+         },
+         {
+          "name": "points",
+          "displayValue": "46",
+          "value": 46.0
+         },
+         {
+          "name": "wins",
+          "displayValue": "21",
+          "value": 21.0
+         }
+        ]
+       },
+       {
+        "team": {
+         "id": "129764",
+         "abbreviation": "UTA"
+        },
+        "stats": [
+         {
+          "name": "otLosses",
+          "displayValue": "5",
+          "value": 5.0
+         },
+         {
+          "name": "gamesPlayed",
+          "displayValue": "39",
+          "value": 39.0
+         },
+         {
+          "name": "losses",
+          "displayValue": "14",
+          "value": 14.0
+         },
+         {
+          "name": "points",
+          "displayValue": "45",
+          "value": 45.0
+         },
+         {
+          "name": "wins",
+          "displayValue": "20",
+          "value": 20.0
+         }
+        ]
+       },
+       {
+        "team": {
+         "id": "28",
+         "abbreviation": "WPG"
+        },
+        "stats": [
+         {
+          "name": "otLosses",
+          "displayValue": "5",
+          "value": 5.0
+         },
+         {
+          "name": "gamesPlayed",
+          "displayValue": "39",
+          "value": 39.0
+         },
+         {
+          "name": "losses",
+          "displayValue": "15",
+          "value": 15.0
+         },
+         {
+          "name": "points",
+          "displayValue": "43",
+          "value": 43.0
+         },
+         {
+          "name": "wins",
+          "displayValue": "19",
+          "value": 19.0
+         }
+        ]
+       },
+       {
+        "team": {
+         "id": "4",
+         "abbreviation": "CHI"
+        },
+        "stats": [
+         {
+          "name": "otLosses",
+          "displayValue": "2",
+          "value": 2.0
+         },
+         {
+          "name": "gamesPlayed",
+          "displayValue": "36",
+          "value": 36.0
+         },
+         {
+          "name": "losses",
+          "displayValue": "21",
+          "value": 21.0
+         },
+         {
+          "name": "points",
+          "displayValue": "28",
+          "value": 28.0
+         },
+         {
+          "name": "wins",
+          "displayValue": "13",
+          "value": 13.0
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "name": "Pacific Division",
+     "standings": {
+      "entries": [
+       {
+        "team": {
+         "id": "6",
+         "abbreviation": "EDM"
+        },
+        "stats": [
+         {
+          "name": "otLosses",
+          "displayValue": "4",
+          "value": 4.0
+         },
+         {
+          "name": "gamesPlayed",
+          "displayValue": "39",
+          "value": 39.0
+         },
+         {
+          "name": "losses",
+          "displayValue": "8",
+          "value": 8.0
+         },
+         {
+          "name": "points",
+          "displayValue": "58",
+          "value": 58.0
+         },
+         {
+          "name": "wins",
+          "displayValue": "27",
+          "value": 27.0
+         }
+        ]
+       },
+       {
+        "team": {
+         "id": "37",
+         "abbreviation": "VGK"
+        },
+        "stats": [
+         {
+          "name": "otLosses",
+          "displayValue": "9",
+          "value": 9.0
+         },
+         {
+          "name": "gamesPlayed",
+          "displayValue": "38",
+          "value": 38.0
+         },
+         {
+          "name": "losses",
+          "displayValue": "9",
+          "value": 9.0
+         },
+         {
+          "name": "points",
+          "displayValue": "49",
+          "value": 49.0
+         },
+         {
+          "name": "wins",
+          "displayValue": "20",
+          "value": 20.0
+         }
+        ]
+       },
+       {
+        "team": {
+         "id": "18",
+         "abbreviation": "SJ"
+        },
+        "stats": [
+         {
+          "name": "otLosses",
+          "displayValue": "3",
+          "value": 3.0
+         },
+         {
+          "name": "gamesPlayed",
+          "displayValue": "40",
+          "value": 40.0
+         },
+         {
+          "name": "losses",
+          "displayValue": "18",
+          "value": 18.0
+         },
+         {
+          "name": "points",
+          "displayValue": "41",
+          "value": 41.0
+         },
+         {
+          "name": "wins",
+          "displayValue": "19",
+          "value": 19.0
+         }
+        ]
+       },
+       {
+        "team": {
+         "id": "25",
+         "abbreviation": "ANA"
+        },
+        "stats": [
+         {
+          "name": "otLosses",
+          "displayValue": "3",
+          "value": 3.0
+         },
+         {
+          "name": "gamesPlayed",
+          "displayValue": "39",
+          "value": 39.0
+         },
+         {
+          "name": "losses",
+          "displayValue": "18",
+          "value": 18.0
+         },
+         {
+          "name": "points",
+          "displayValue": "39",
+          "value": 39.0
+         },
+         {
+          "name": "wins",
+          "displayValue": "18",
+          "value": 18.0
+         }
+        ]
+       },
+       {
+        "team": {
+         "id": "124292",
+         "abbreviation": "SEA"
+        },
+        "stats": [
+         {
+          "name": "otLosses",
+          "displayValue": "7",
+          "value": 7.0
+         },
+         {
+          "name": "gamesPlayed",
+          "displayValue": "36",
+          "value": 36.0
+         },
+         {
+          "name": "losses",
+          "displayValue": "14",
+          "value": 14.0
+         },
+         {
+          "name": "points",
+          "displayValue": "37",
+          "value": 37.0
+         },
+         {
+          "name": "wins",
+          "displayValue": "15",
+          "value": 15.0
+         }
+        ]
+       },
+       {
+        "team": {
+         "id": "8",
+         "abbreviation": "LA"
+        },
+        "stats": [
+         {
+          "name": "otLosses",
+          "displayValue": "3",
+          "value": 3.0
+         },
+         {
+          "name": "gamesPlayed",
+          "displayValue": "35",
+          "value": 35.0
+         },
+         {
+          "name": "losses",
+          "displayValue": "17",
+          "value": 17.0
+         },
+         {
+          "name": "points",
+          "displayValue": "33",
+          "value": 33.0
+         },
+         {
+          "name": "wins",
+          "displayValue": "15",
+          "value": 15.0
+         }
+        ]
+       },
+       {
+        "team": {
+         "id": "3",
+         "abbreviation": "CGY"
+        },
+        "stats": [
+         {
+          "name": "otLosses",
+          "displayValue": "4",
+          "value": 4.0
+         },
+         {
+          "name": "gamesPlayed",
+          "displayValue": "38",
+          "value": 38.0
+         },
+         {
+          "name": "losses",
+          "displayValue": "20",
+          "value": 20.0
+         },
+         {
+          "name": "points",
+          "displayValue": "32",
+          "value": 32.0
+         },
+         {
+          "name": "wins",
+          "displayValue": "14",
+          "value": 14.0
+         }
+        ]
+       },
+       {
+        "team": {
+         "id": "22",
+         "abbreviation": "VAN"
+        },
+        "stats": [
+         {
+          "name": "otLosses",
+          "displayValue": "2",
+          "value": 2.0
+         },
+         {
+          "name": "gamesPlayed",
+          "displayValue": "39",
+          "value": 39.0
+         },
+         {
+          "name": "losses",
+          "displayValue": "29",
+          "value": 29.0
+         },
+         {
+          "name": "points",
+          "displayValue": "18",
+          "value": 18.0
+         },
+         {
+          "name": "wins",
+          "displayValue": "8",
+          "value": 8.0
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

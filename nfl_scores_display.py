@@ -66,9 +66,11 @@ def _score(competitor: dict) -> int | None:
         return None
 
 
-def parse_scoreboard(payload: dict) -> list[dict[str, Any]]:
+def parse_scoreboard(payload: dict, status_text=_status
+                     ) -> list[dict[str, Any]]:
     """Games from ESPN's scoreboard: live first, then upcoming, then
-    finals, each group in kickoff order"""
+    finals, each group in kickoff order. `status_text` turns a game's
+    status into its line of text, so another league can supply its own."""
     games = []
     for event in payload.get('events', []):
         competition = (event.get('competitions') or [{}])[0]
@@ -86,7 +88,7 @@ def parse_scoreboard(payload: dict) -> list[dict[str, Any]]:
             'away_score': _score(sides['away']) if played else None,
             'home_score': _score(sides['home']) if played else None,
             'state': state,
-            'status': _status(status, event.get('date', '')),
+            'status': status_text(status, event.get('date', '')),
             'kickoff': event.get('date', ''),
         })
     games.sort(key=lambda g: (_STATE_ORDER.get(g['state'], 3), g['kickoff']))
@@ -114,7 +116,18 @@ def row_height(game: dict) -> int:
 
 
 class NFLScoresDisplay:
-    """One pass through every NFL game of the week, scrolling upward"""
+    """One pass through every NFL game of the week, scrolling upward.
+    Another league's scoreboard is a subclass that changes the four
+    things below."""
+
+    URL = SCOREBOARD_URL
+    LOGO_DIR = './logos/nfl'
+
+    def _games(self, payload: dict) -> list[dict[str, Any]]:
+        return parse_scoreboard(payload)
+
+    def _title(self, payload: dict) -> str:
+        return week_label(payload)
 
     def __init__(self, scoreboard_manager: ScoreboardManager) -> None:
         self.manager = scoreboard_manager
@@ -122,9 +135,9 @@ class NFLScoresDisplay:
 
     def _fetch(self) -> dict | None:
         try:
-            return retry_http_request(SCOREBOARD_URL, timeout=10).json()
+            return retry_http_request(self.URL, timeout=10).json()
         except Exception as e:
-            print(f'Error fetching NFL scoreboard: {e}')
+            print(f'Error fetching scoreboard {self.URL}: {e}')
             return None
 
     def display_scores(self) -> bool:
@@ -134,10 +147,10 @@ class NFLScoresDisplay:
         payload = self._fetch()
         if not payload:
             return False
-        games = parse_scoreboard(payload)
+        games = self._games(payload)
         if not games:
             return False
-        title = week_label(payload)
+        title = self._title(payload)
         total = sum(row_height(game) for game in games)
         try:
             # From the first game entering at the bottom edge until the
@@ -149,13 +162,14 @@ class NFLScoresDisplay:
                 self.manager.swap_canvas()
                 time.sleep(SCROLL_SECONDS)
         except Exception as e:
-            print(f'Error displaying NFL scoreboard: {e}')
+            print(f'Error displaying league scoreboard: {e}')
         return True
 
     def _logo(self, abbrev: str) -> Image.Image | None:
         if abbrev not in self._logo_cache:
             try:
-                logo = Image.open(f'./logos/nfl/{abbrev}.png').convert('RGBA')
+                logo = Image.open(
+                    f'{self.LOGO_DIR}/{abbrev}.png').convert('RGBA')
                 if logo.size != (LOGO_SIZE, LOGO_SIZE):
                     logo = logo.resize((LOGO_SIZE, LOGO_SIZE), Image.LANCZOS)
                 flat = Image.new('RGB', logo.size, BLACK)

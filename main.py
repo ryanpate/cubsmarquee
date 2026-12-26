@@ -310,6 +310,19 @@ class CubsScoreboard:
                     NFL_PREEMPT_MIN_SECONDS - (time.time() - started))
                 return
 
+            # And a live hockey game: the NHL season opens in October and
+            # its playoffs run from April into June.
+            if self.off_season_handler.nhl_fills_idle_screen():
+                logger.info("Hockey game live and no MLB game on - "
+                            "showing hockey game")
+                self.manager.set_status('Hockey game')
+                started = time.time()
+                self.off_season_handler.show_live_nhl(
+                    yield_to=self.off_season_handler.mlb_game_active)
+                self._sleep_interruptibly(
+                    NFL_PREEMPT_MIN_SECONDS - (time.time() - started))
+                return
+
             # Get current schedule
             game_data: list[dict[str, Any]] = self.manager.get_schedule()
 
@@ -498,6 +511,7 @@ class CubsScoreboard:
                         or self.allstar_display.derby_is_live()
                         or self.off_season_handler.nfl_fills_idle_screen()
                         or self.off_season_handler.ncaab_fills_idle_screen()
+                        or self.off_season_handler.nhl_fills_idle_screen()
                         or self.off_season_handler.mlb_game_active(
                             on_error=False)))
             return
