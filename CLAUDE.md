@@ -33,7 +33,7 @@ sudo systemctl start cubs-scoreboard
 |------|---------|
 | `weather_display.py` | Open-Meteo weather with animated effects (rain, snow, clouds) |
 | `bears_display.py` | NFL scores and game info. During a live game the score screen and a field position screen (48 yards around the ball at 2 px a yard; the team always attacks right) swap every 10 s; with no ball spot (halftime, kickoffs) the score screen holds. A team touchdown plays the end zone animation and a field goal the kick through the uprights |
-| `nfl_scores_display.py` | League-wide NFL scoreboard: every game of the week from ESPN's scoreboard, two to a page with crests (5 s a page, one pass per rotation; a 16-game week is about 40 s). Live games first, then upcoming, then finals. The background is a mid slate, not a team colour, because dark crests (Jets, Ravens, Rams) vanish on near-black |
+| `nfl_scores_display.py` | League-wide NFL scoreboard: every game of the week from ESPN's scoreboard, scrolling bottom to top on black under a fixed week header, one pixel every 0.08 s and one pass per rotation (a 16-game week is about 35-45 s; rows with scores are 30 px, upcoming games 23 px). Crests are drawn at their native 20x20 and scores in the 9 px font, with the clock, kickoff or FINAL on the line beneath. Live games first, then upcoming, then finals. It replaced a paged version on a slate background that Ryan rejected on the panel (2026-12-26) |
 | `ncaab_display.py` | College basketball: next game / live score / final, team rank card + AP Top 25, conference standings, news, facts |
 | `pga_display.py` | PGA Tour leaderboard and golf facts |
 | `holiday_display.py` | Holiday calendar (18 holidays, incl. Easter by calculation), title card + picture band with facts, and the code-drawn effects (snow, leaves, hearts, confetti, fireworks, twinkle). Silent on every other day |
@@ -86,7 +86,7 @@ main.py (CubsScoreboard)
 
 ### Off-Season Content Rotation
 1. Weather display with animations (2 min)
-2. Bears game info - if NFL season (3 min), then every NFL score of the week (one pass, about 40 s)
+2. Bears game info - if NFL season (3 min), then every NFL score of the week (one upward scroll, about 40 s)
 3. College basketball game - if basketball season (2 min)
 4. Bears news - if available (2 min)
 5. College basketball rankings, then conference standings - if basketball season (1 min each)
@@ -255,7 +255,7 @@ Test coverage includes:
 
 Render every college basketball screen to PNG without a Pi: `python3 tools/render_ncaab_previews.py` (output in `ncaab_previews/`).
 
-Render the league-wide NFL scoreboard pages: `python3 tools/render_nfl_scores_previews.py` (output in `nfl_previews/league_scores/`).
+Render the league-wide NFL scoreboard scroll as GIFs: `python3 tools/render_nfl_scores_previews.py` (output in `nfl_previews/league_scores/`).
 
 Render every holiday card and band the same way: `python3 tools/render_holiday_previews.py` (output in `holiday_previews/`, including `contact_sheet.png`). Adding a holiday is a `_holiday(...)` row in `holiday_display.py`, two PNGs and a facts list; `tests/test_holiday_display.py` fails until all three exist.
 - Configuration validation
