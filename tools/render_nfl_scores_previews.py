@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Render the league-wide NFL scoreboard pages to PNG for review.
+"""Render the league-wide NFL scoreboard scroll as GIFs for review.
 
 Runs headless, like tools/render_ncaab_previews.py. Draws a made-up
 Sunday (live, upcoming, final and overtime games) and the recorded ESPN
 week in tests/data/nfl_scoreboard.json, so no network is needed.
 
 Usage (from repo root): python3 tools/render_nfl_scores_previews.py
-Output: nfl_previews/league_scores/, including contact_sheet.png.
+Output: nfl_previews/league_scores/<set>.gif and <set>_stills.png.
 """
 from __future__ import annotations
 
@@ -34,15 +34,15 @@ def _game(away, home, state, status, away_score=None, home_score=None):
 
 
 SUNDAY = [
-    _game('KC', 'BUF', 'in', ('Q3 15:00',), 24, 17),
-    _game('CHI', 'GB', 'in', ('OT 7:03',), 31, 31),
-    _game('DAL', 'PHI', 'in', ('HALF',), 7, 10),
-    _game('SF', 'SEA', 'in', ('END Q1',), 3, 0),
-    _game('DEN', 'LV', 'pre', ('SUN', '3:25')),
-    _game('LAR', 'ARI', 'pre', ('MON', '7:15')),
-    _game('BAL', 'PIT', 'post', ('FINAL',), 27, 20),
-    _game('NYJ', 'NE', 'post', ('F/OT',), 13, 16),
-    _game('MIA', 'CLE', 'post', ('PPD',)),
+    _game('KC', 'BUF', 'in', 'Q3 15:00', 24, 17),
+    _game('CHI', 'GB', 'in', 'OT 7:03', 31, 31),
+    _game('DAL', 'PHI', 'in', 'HALF', 7, 10),
+    _game('SF', 'SEA', 'in', 'END Q1', 3, 0),
+    _game('DEN', 'LV', 'pre', 'SUN 3:25'),
+    _game('LAR', 'ARI', 'pre', 'MON 7:15'),
+    _game('BAL', 'PIT', 'post', 'FINAL', 27, 20),
+    _game('NYJ', 'NE', 'post', 'F/OT', 13, 16),
+    _game('MIA', 'CLE', 'post', 'PPD'),
 ]
 
 
@@ -61,26 +61,30 @@ def main() -> None:
         'recorded': (nsd.week_label(payload), nsd.parse_scoreboard(payload)),
     }
 
-    shots = []
     for name, (title, games) in sets.items():
-        pages = nsd.page_count(len(games))
-        for page in range(pages):
-            display._draw_page(title, games, page, pages)
-            frame = manager.get_frame_copy()
-            frame.save(os.path.join(OUT_DIR, f'{name}_page{page + 1}.png'))
-            shots.append(frame.resize(
+        total = sum(nsd.row_height(game) for game in games)
+        frames = []
+        for top in range(nsd.PANEL_HEIGHT - 1,
+                         nsd.HEADER_HEIGHT - total - 1, -1):
+            display._draw_frame(title, games, top)
+            frames.append(manager.get_frame_copy().resize(
                 (96 * SCALE, 48 * SCALE), Image.NEAREST))
-
-    columns, pad = 4, 10
-    width, height = 96 * SCALE, 48 * SCALE
-    rows = -(-len(shots) // columns)
-    sheet = Image.new('RGB', (columns * (width + pad) + pad,
-                              rows * (height + pad) + pad), (30, 30, 30))
-    for index, shot in enumerate(shots):
-        sheet.paste(shot, (pad + (index % columns) * (width + pad),
-                           pad + (index // columns) * (height + pad)))
-    sheet.save(os.path.join(OUT_DIR, 'contact_sheet.png'))
-    print(f'Done. {len(shots)} pages in {OUT_DIR}')
+        frames[0].save(
+            os.path.join(OUT_DIR, f'{name}.gif'), save_all=True,
+            append_images=frames[1:],
+            duration=int(nsd.SCROLL_SECONDS * 1000), loop=0)
+        # A still every 30 px of travel, enough to see each kind of row
+        stills = frames[nsd.WINDOW_HEIGHT::30][:8]
+        pad, width, height = 10, 96 * SCALE, 48 * SCALE
+        sheet = Image.new('RGB', (4 * (width + pad) + pad,
+                                  2 * (height + pad) + pad), (30, 30, 30))
+        for index, still in enumerate(stills):
+            sheet.paste(still, (pad + (index % 4) * (width + pad),
+                                pad + (index // 4) * (height + pad)))
+        sheet.save(os.path.join(OUT_DIR, f'{name}_stills.png'))
+        seconds = len(frames) * nsd.SCROLL_SECONDS
+        print(f'  {name}: {len(games)} games, {seconds:.0f} s')
+    print(f'Done. Previews in {OUT_DIR}')
 
 
 if __name__ == '__main__':
