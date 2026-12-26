@@ -744,7 +744,8 @@ class BearsDisplay:
         else:
             next_game = self._get_next_game()
             if next_game:
-                self._display_next_game(next_game, duration)
+                self._display_next_game(next_game, min(
+                    duration, GameConfig.NFL_NEXT_GAME_CARD_SECONDS))
 
     def _display_game_day(self, game, duration, loop_until_final=False,
                           yield_to=None):
