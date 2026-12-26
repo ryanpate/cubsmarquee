@@ -16,6 +16,7 @@ from teams import (
 from rss_fetch import fetch_feed, is_probably_english
 from weather_display import WeatherDisplay
 from bears_display import BearsDisplay
+from nfl_scores_display import NFLScoresDisplay
 from ncaab_display import CollegeBasketballDisplay
 from pga_display import PGADisplay
 from bible_display import BibleDisplay
@@ -76,6 +77,8 @@ class OffSeasonHandler:
         self.more_ncaab_displays = [
             CollegeBasketballDisplay(scoreboard_manager, pack)
             for pack in ncaab_packs[1:]]
+        self.nfl_scores_display: NFLScoresDisplay = NFLScoresDisplay(
+            scoreboard_manager)
         self.pga_display: PGADisplay = PGADisplay(scoreboard_manager)
         self.bible_display: BibleDisplay = BibleDisplay(scoreboard_manager)
         self.newsmax_display: NewsmaxDisplay = NewsmaxDisplay(scoreboard_manager)
@@ -210,6 +213,7 @@ class OffSeasonHandler:
             'enable_weather': True,  # Enable/disable Weather display
             'enable_bears': True,    # Enable/disable Bears display
             'enable_bears_news': True,  # Enable/disable Bears breaking news
+            'enable_nfl_scores': True,  # Every NFL game of the week
             'enable_ncaab': True,  # College basketball game screens
             'enable_ncaab_rankings': True,  # Team poll card + AP Top 25
             'enable_ncaab_standings': True,  # Conference standings
@@ -947,6 +951,17 @@ class OffSeasonHandler:
                 print("Skipping Bears display (not football season)")
             else:
                 print("Skipping Bears display (disabled in config)")
+
+        # Every NFL game of the week, whichever teams this board follows
+        if (self.config.get('enable_nfl_scores', True)
+                and self._is_football_season()):
+            try:
+                shown = self.nfl_scores_display.display_scores()
+            except Exception as e:
+                print(f"Error in NFL scoreboard: {e}")
+                shown = False
+            if shown is not False and _tick():
+                return
 
         def _basketball_segment(name, config_key, show):
             """Run one college basketball segment, once per chosen team
