@@ -348,3 +348,42 @@ def test_league_scoreboard_switch_defaults_on_and_round_trips(client):
     resp = client.post('/save_config', json={'enable_nfl_scores': False})
     assert resp.get_json()['reboot_required'] is False
     assert wcs.load_config()['enable_nfl_scores'] is False
+
+
+def test_admin_page_offers_hockey_controls(client):
+    html = client.get('/admin').get_data(as_text=True)
+    assert html.count('type="radio" name="nhl_team"') == 32
+    assert 'name="nhl_team" value="blackhawks"' in html
+    assert '/nhl_logo/blackhawks' in html
+    for division in ('CENTRAL', 'PACIFIC', 'ATLANTIC', 'METROPOLITAN'):
+        assert f'data-nhl-division="{division}"' in html
+    for key in ('enable_nhl', 'enable_nhl_scores', 'enable_nhl_standings'):
+        assert f'id="{key}"' in html, key
+        assert html.count(f"getElementById('{key}')") == 2, key
+
+
+def test_nhl_logo_route(client):
+    resp = client.get('/nhl_logo/blackhawks')
+    assert resp.status_code == 200
+    assert resp.mimetype == 'image/png'
+    assert client.get('/nhl_logo/mammoth').status_code == 200
+    assert client.get('/nhl_logo/whalers').status_code == 404
+
+
+def test_hockey_settings_default_on_and_round_trip(client):
+    import wifi_config_server as wcs
+    cfg = wcs.load_config()
+    assert cfg['nhl_team'] == 'blackhawks'
+    assert cfg['enable_nhl'] is True
+    assert cfg['enable_nhl_scores'] is True
+    assert cfg['enable_nhl_standings'] is True
+
+    body = client.post('/save_config', json={'nhl_team': 'blues'}).get_json()
+    assert body['success'] is True
+    assert body['reboot_required'] is True
+    assert wcs.load_config()['nhl_team'] == 'blues'
+
+    body = client.post(
+        '/save_config', json={'enable_nhl_standings': False}).get_json()
+    assert body['reboot_required'] is False
+    assert wcs.load_config()['enable_nhl_standings'] is False

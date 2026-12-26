@@ -1,0 +1,958 @@
+{
+ "events": [
+  {
+   "id": "401892983",
+   "date": "2026-12-23T00:00Z",
+   "shortName": "STL @ TB",
+   "competitions": [
+    {
+     "status": {
+      "period": 5,
+      "displayClock": "0:00",
+      "type": {
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "shortDetail": "Final/SO"
+      }
+     },
+     "broadcasts": [],
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "1",
+       "winner": false,
+       "linescores": [
+        {
+         "value": 0.0
+        },
+        {
+         "value": 0.0
+        },
+        {
+         "value": 1.0
+        },
+        {
+         "value": 0.0
+        },
+        {
+         "value": 0.0
+        }
+       ],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "31"
+        },
+        {
+         "name": "goals",
+         "displayValue": "1"
+        }
+       ],
+       "team": {
+        "id": "20",
+        "abbreviation": "TB",
+        "shortDisplayName": "Lightning"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "2",
+       "winner": true,
+       "linescores": [
+        {
+         "value": 1.0
+        },
+        {
+         "value": 0.0
+        },
+        {
+         "value": 0.0
+        },
+        {
+         "value": 0.0
+        },
+        {
+         "value": 1.0
+        }
+       ],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "29"
+        },
+        {
+         "name": "goals",
+         "displayValue": "1"
+        }
+       ],
+       "team": {
+        "id": "19",
+        "abbreviation": "STL",
+        "shortDisplayName": "Blues"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401892984",
+   "date": "2026-12-23T00:00Z",
+   "shortName": "BOS @ NYI",
+   "competitions": [
+    {
+     "status": {
+      "period": 3,
+      "displayClock": "0:00",
+      "type": {
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "shortDetail": "Final"
+      }
+     },
+     "broadcasts": [],
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "5",
+       "winner": true,
+       "linescores": [
+        {
+         "value": 2.0
+        },
+        {
+         "value": 2.0
+        },
+        {
+         "value": 1.0
+        }
+       ],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "17"
+        },
+        {
+         "name": "goals",
+         "displayValue": "5"
+        }
+       ],
+       "team": {
+        "id": "12",
+        "abbreviation": "NYI",
+        "shortDisplayName": "Islanders"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "2",
+       "winner": false,
+       "linescores": [
+        {
+         "value": 0.0
+        },
+        {
+         "value": 1.0
+        },
+        {
+         "value": 1.0
+        }
+       ],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "19"
+        },
+        {
+         "name": "goals",
+         "displayValue": "2"
+        }
+       ],
+       "team": {
+        "id": "1",
+        "abbreviation": "BOS",
+        "shortDisplayName": "Bruins"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401892985",
+   "date": "2026-12-23T00:00Z",
+   "shortName": "NJ @ NYR",
+   "competitions": [
+    {
+     "status": {
+      "period": 3,
+      "displayClock": "0:00",
+      "type": {
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "shortDetail": "Final"
+      }
+     },
+     "broadcasts": [],
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "3",
+       "winner": true,
+       "linescores": [
+        {
+         "value": 0.0
+        },
+        {
+         "value": 3.0
+        },
+        {
+         "value": 0.0
+        }
+       ],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "24"
+        },
+        {
+         "name": "goals",
+         "displayValue": "3"
+        }
+       ],
+       "team": {
+        "id": "13",
+        "abbreviation": "NYR",
+        "shortDisplayName": "Rangers"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "2",
+       "winner": false,
+       "linescores": [
+        {
+         "value": 0.0
+        },
+        {
+         "value": 1.0
+        },
+        {
+         "value": 1.0
+        }
+       ],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "17"
+        },
+        {
+         "name": "goals",
+         "displayValue": "2"
+        }
+       ],
+       "team": {
+        "id": "11",
+        "abbreviation": "NJ",
+        "shortDisplayName": "Devils"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401892986",
+   "date": "2026-12-23T00:00Z",
+   "shortName": "BUF @ PIT",
+   "competitions": [
+    {
+     "status": {
+      "period": 3,
+      "displayClock": "0:00",
+      "type": {
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "shortDetail": "Final"
+      }
+     },
+     "broadcasts": [],
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "3",
+       "winner": false,
+       "linescores": [
+        {
+         "value": 1.0
+        },
+        {
+         "value": 2.0
+        },
+        {
+         "value": 0.0
+        }
+       ],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "17"
+        },
+        {
+         "name": "goals",
+         "displayValue": "3"
+        }
+       ],
+       "team": {
+        "id": "16",
+        "abbreviation": "PIT",
+        "shortDisplayName": "Penguins"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "4",
+       "winner": true,
+       "linescores": [
+        {
+         "value": 1.0
+        },
+        {
+         "value": 2.0
+        },
+        {
+         "value": 1.0
+        }
+       ],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "30"
+        },
+        {
+         "name": "goals",
+         "displayValue": "4"
+        }
+       ],
+       "team": {
+        "id": "2",
+        "abbreviation": "BUF",
+        "shortDisplayName": "Sabres"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401892987",
+   "date": "2026-12-23T00:00Z",
+   "shortName": "MTL @ CBJ",
+   "competitions": [
+    {
+     "status": {
+      "period": 4,
+      "displayClock": "0:00",
+      "type": {
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "shortDetail": "Final/OT"
+      }
+     },
+     "broadcasts": [],
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "4",
+       "winner": true,
+       "linescores": [
+        {
+         "value": 0.0
+        },
+        {
+         "value": 3.0
+        },
+        {
+         "value": 0.0
+        },
+        {
+         "value": 1.0
+        }
+       ],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "17"
+        },
+        {
+         "name": "goals",
+         "displayValue": "4"
+        }
+       ],
+       "team": {
+        "id": "29",
+        "abbreviation": "CBJ",
+        "shortDisplayName": "Blue Jackets"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "3",
+       "winner": false,
+       "linescores": [
+        {
+         "value": 1.0
+        },
+        {
+         "value": 1.0
+        },
+        {
+         "value": 1.0
+        },
+        {
+         "value": 0.0
+        }
+       ],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "24"
+        },
+        {
+         "name": "goals",
+         "displayValue": "3"
+        }
+       ],
+       "team": {
+        "id": "10",
+        "abbreviation": "MTL",
+        "shortDisplayName": "Canadiens"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401892988",
+   "date": "2026-12-23T00:00Z",
+   "shortName": "TOR @ DET",
+   "competitions": [
+    {
+     "status": {
+      "period": 3,
+      "displayClock": "0:00",
+      "type": {
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "shortDetail": "Final"
+      }
+     },
+     "broadcasts": [],
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "6",
+       "winner": true,
+       "linescores": [
+        {
+         "value": 2.0
+        },
+        {
+         "value": 1.0
+        },
+        {
+         "value": 3.0
+        }
+       ],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "21"
+        },
+        {
+         "name": "goals",
+         "displayValue": "6"
+        }
+       ],
+       "team": {
+        "id": "5",
+        "abbreviation": "DET",
+        "shortDisplayName": "Red Wings"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "3",
+       "winner": false,
+       "linescores": [
+        {
+         "value": 1.0
+        },
+        {
+         "value": 0.0
+        },
+        {
+         "value": 2.0
+        }
+       ],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "26"
+        },
+        {
+         "name": "goals",
+         "displayValue": "3"
+        }
+       ],
+       "team": {
+        "id": "21",
+        "abbreviation": "TOR",
+        "shortDisplayName": "Maple Leafs"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401892989",
+   "date": "2026-12-23T01:00Z",
+   "shortName": "WPG @ NSH",
+   "competitions": [
+    {
+     "status": {
+      "period": 5,
+      "displayClock": "0:00",
+      "type": {
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "shortDetail": "Final/SO"
+      }
+     },
+     "broadcasts": [],
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "2",
+       "winner": false,
+       "linescores": [
+        {
+         "value": 0.0
+        },
+        {
+         "value": 1.0
+        },
+        {
+         "value": 1.0
+        },
+        {
+         "value": 0.0
+        },
+        {
+         "value": 0.0
+        }
+       ],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "37"
+        },
+        {
+         "name": "goals",
+         "displayValue": "2"
+        }
+       ],
+       "team": {
+        "id": "27",
+        "abbreviation": "NSH",
+        "shortDisplayName": "Predators"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "3",
+       "winner": true,
+       "linescores": [
+        {
+         "value": 1.0
+        },
+        {
+         "value": 1.0
+        },
+        {
+         "value": 0.0
+        },
+        {
+         "value": 0.0
+        },
+        {
+         "value": 1.0
+        }
+       ],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "29"
+        },
+        {
+         "name": "goals",
+         "displayValue": "2"
+        }
+       ],
+       "team": {
+        "id": "28",
+        "abbreviation": "WPG",
+        "shortDisplayName": "Jets"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401892990",
+   "date": "2026-12-23T01:00Z",
+   "shortName": "CGY @ DAL",
+   "competitions": [
+    {
+     "status": {
+      "period": 3,
+      "displayClock": "0:00",
+      "type": {
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "shortDetail": "Final"
+      }
+     },
+     "broadcasts": [],
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "5",
+       "winner": true,
+       "linescores": [
+        {
+         "value": 2.0
+        },
+        {
+         "value": 2.0
+        },
+        {
+         "value": 1.0
+        }
+       ],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "23"
+        },
+        {
+         "name": "goals",
+         "displayValue": "5"
+        }
+       ],
+       "team": {
+        "id": "9",
+        "abbreviation": "DAL",
+        "shortDisplayName": "Stars"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "2",
+       "winner": false,
+       "linescores": [
+        {
+         "value": 0.0
+        },
+        {
+         "value": 1.0
+        },
+        {
+         "value": 1.0
+        }
+       ],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "31"
+        },
+        {
+         "name": "goals",
+         "displayValue": "2"
+        }
+       ],
+       "team": {
+        "id": "3",
+        "abbreviation": "CGY",
+        "shortDisplayName": "Flames"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401892991",
+   "date": "2026-12-23T01:00Z",
+   "shortName": "LA @ MIN",
+   "competitions": [
+    {
+     "status": {
+      "period": 3,
+      "displayClock": "0:00",
+      "type": {
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "shortDetail": "Final"
+      }
+     },
+     "broadcasts": [],
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "3",
+       "winner": false,
+       "linescores": [
+        {
+         "value": 3.0
+        },
+        {
+         "value": 0.0
+        },
+        {
+         "value": 0.0
+        }
+       ],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "16"
+        },
+        {
+         "name": "goals",
+         "displayValue": "3"
+        }
+       ],
+       "team": {
+        "id": "30",
+        "abbreviation": "MIN",
+        "shortDisplayName": "Wild"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "9",
+       "winner": true,
+       "linescores": [
+        {
+         "value": 4.0
+        },
+        {
+         "value": 4.0
+        },
+        {
+         "value": 1.0
+        }
+       ],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "28"
+        },
+        {
+         "name": "goals",
+         "displayValue": "9"
+        }
+       ],
+       "team": {
+        "id": "8",
+        "abbreviation": "LA",
+        "shortDisplayName": "Kings"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401892993",
+   "date": "2026-12-23T02:30Z",
+   "shortName": "VGK @ ANA",
+   "competitions": [
+    {
+     "status": {
+      "period": 3,
+      "displayClock": "0:00",
+      "type": {
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "shortDetail": "Final"
+      }
+     },
+     "broadcasts": [],
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "3",
+       "winner": true,
+       "linescores": [
+        {
+         "value": 2.0
+        },
+        {
+         "value": 0.0
+        },
+        {
+         "value": 1.0
+        }
+       ],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "23"
+        },
+        {
+         "name": "goals",
+         "displayValue": "3"
+        }
+       ],
+       "team": {
+        "id": "25",
+        "abbreviation": "ANA",
+        "shortDisplayName": "Ducks"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "1",
+       "winner": false,
+       "linescores": [
+        {
+         "value": 1.0
+        },
+        {
+         "value": 0.0
+        },
+        {
+         "value": 0.0
+        }
+       ],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "27"
+        },
+        {
+         "name": "goals",
+         "displayValue": "1"
+        }
+       ],
+       "team": {
+        "id": "37",
+        "abbreviation": "VGK",
+        "shortDisplayName": "Golden Knights"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401892992",
+   "date": "2026-12-23T02:40Z",
+   "shortName": "SJ @ SEA",
+   "competitions": [
+    {
+     "status": {
+      "period": 3,
+      "displayClock": "0:00",
+      "type": {
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "shortDetail": "Final"
+      }
+     },
+     "broadcasts": [],
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "2",
+       "winner": false,
+       "linescores": [
+        {
+         "value": 1.0
+        },
+        {
+         "value": 1.0
+        },
+        {
+         "value": 0.0
+        }
+       ],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "17"
+        },
+        {
+         "name": "goals",
+         "displayValue": "2"
+        }
+       ],
+       "team": {
+        "id": "124292",
+        "abbreviation": "SEA",
+        "shortDisplayName": "Kraken"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "5",
+       "winner": true,
+       "linescores": [
+        {
+         "value": 1.0
+        },
+        {
+         "value": 2.0
+        },
+        {
+         "value": 2.0
+        }
+       ],
+       "statistics": [
+        {
+         "name": "saves",
+         "displayValue": "25"
+        },
+        {
+         "name": "goals",
+         "displayValue": "5"
+        }
+       ],
+       "team": {
+        "id": "18",
+        "abbreviation": "SJ",
+        "shortDisplayName": "Sharks"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

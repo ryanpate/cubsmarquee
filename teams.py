@@ -2575,6 +2575,238 @@ NCAAB_TEAMS: dict[str, NCAABTeamPack] = {
     ),
 }
 
+# --- NHL -------------------------------------------------------------------
+
+DEFAULT_NHL_TEAM_SLUG = 'blackhawks'
+
+
+@dataclass(frozen=True)
+class NHLTeamPack:
+    """Everything the hockey screens need for one team"""
+    slug: str
+    espn_team_id: str          # identifies the team in a game: ESPN's
+    #                            abbreviation for Utah differs by endpoint
+    espn_slug: str             # team schedule URL segment
+    abbrev: str                # scoreboard and standings abbreviation
+    name: str
+    short_name: str
+    header_name: str           # header text; <= 13 chars keeps the big font
+    primary_color: RGBColor    # header bar; the screens themselves are
+    #                            near-black so every crest reads on them.
+    #                            Teams whose own colour is black or dark
+    #                            navy use their second colour here
+    division: str              # one of NHL_DIVISIONS; groups the admin picker
+    logo_path: str             # 20x20 RGBA PNG in logos/nhl/
+
+
+NHL_DIVISIONS: tuple[str, ...] = (
+    'CENTRAL', 'PACIFIC', 'ATLANTIC', 'METROPOLITAN',
+)
+
+NHL_TEAMS: dict[str, NHLTeamPack] = {
+    'blackhawks': NHLTeamPack(
+        slug='blackhawks', espn_team_id='4', espn_slug='chi',
+        abbrev='CHI', name='Chicago Blackhawks', short_name='Blackhawks',
+        header_name='BLACKHAWKS', primary_color=(207, 10, 44),
+        division='CENTRAL', logo_path='./logos/nhl/CHI.png',
+    ),
+    'avalanche': NHLTeamPack(
+        slug='avalanche', espn_team_id='17', espn_slug='col',
+        abbrev='COL', name='Colorado Avalanche', short_name='Avalanche',
+        header_name='AVALANCHE', primary_color=(111, 38, 61),
+        division='CENTRAL', logo_path='./logos/nhl/COL.png',
+    ),
+    'stars': NHLTeamPack(
+        slug='stars', espn_team_id='9', espn_slug='dal',
+        abbrev='DAL', name='Dallas Stars', short_name='Stars',
+        header_name='STARS', primary_color=(0, 104, 71),
+        division='CENTRAL', logo_path='./logos/nhl/DAL.png',
+    ),
+    'wild': NHLTeamPack(
+        slug='wild', espn_team_id='30', espn_slug='min',
+        abbrev='MIN', name='Minnesota Wild', short_name='Wild',
+        header_name='WILD', primary_color=(21, 71, 52),
+        division='CENTRAL', logo_path='./logos/nhl/MIN.png',
+    ),
+    'predators': NHLTeamPack(
+        slug='predators', espn_team_id='27', espn_slug='nsh',
+        abbrev='NSH', name='Nashville Predators', short_name='Predators',
+        header_name='PREDATORS', primary_color=(255, 184, 28),
+        division='CENTRAL', logo_path='./logos/nhl/NSH.png',
+    ),
+    'blues': NHLTeamPack(
+        slug='blues', espn_team_id='19', espn_slug='stl',
+        abbrev='STL', name='St. Louis Blues', short_name='Blues',
+        header_name='BLUES', primary_color=(0, 47, 135),
+        division='CENTRAL', logo_path='./logos/nhl/STL.png',
+    ),
+    'mammoth': NHLTeamPack(
+        slug='mammoth', espn_team_id='129764', espn_slug='utah',
+        abbrev='UTA', name='Utah Mammoth', short_name='Mammoth',
+        header_name='MAMMOTH', primary_color=(108, 172, 228),
+        division='CENTRAL', logo_path='./logos/nhl/UTA.png',
+    ),
+    'jets': NHLTeamPack(
+        slug='jets', espn_team_id='28', espn_slug='wpg',
+        abbrev='WPG', name='Winnipeg Jets', short_name='Jets',
+        header_name='JETS', primary_color=(4, 30, 66),
+        division='CENTRAL', logo_path='./logos/nhl/WPG.png',
+    ),
+    'ducks': NHLTeamPack(
+        slug='ducks', espn_team_id='25', espn_slug='ana',
+        abbrev='ANA', name='Anaheim Ducks', short_name='Ducks',
+        header_name='DUCKS', primary_color=(252, 76, 2),
+        division='PACIFIC', logo_path='./logos/nhl/ANA.png',
+    ),
+    'flames': NHLTeamPack(
+        slug='flames', espn_team_id='3', espn_slug='cgy',
+        abbrev='CGY', name='Calgary Flames', short_name='Flames',
+        header_name='FLAMES', primary_color=(200, 16, 46),
+        division='PACIFIC', logo_path='./logos/nhl/CGY.png',
+    ),
+    'oilers': NHLTeamPack(
+        slug='oilers', espn_team_id='6', espn_slug='edm',
+        abbrev='EDM', name='Edmonton Oilers', short_name='Oilers',
+        header_name='OILERS', primary_color=(255, 76, 0),
+        division='PACIFIC', logo_path='./logos/nhl/EDM.png',
+    ),
+    'kings': NHLTeamPack(
+        slug='kings', espn_team_id='8', espn_slug='la',
+        abbrev='LA', name='Los Angeles Kings', short_name='Kings',
+        header_name='KINGS', primary_color=(162, 170, 173),
+        division='PACIFIC', logo_path='./logos/nhl/LA.png',
+    ),
+    'sharks': NHLTeamPack(
+        slug='sharks', espn_team_id='18', espn_slug='sj',
+        abbrev='SJ', name='San Jose Sharks', short_name='Sharks',
+        header_name='SHARKS', primary_color=(0, 109, 117),
+        division='PACIFIC', logo_path='./logos/nhl/SJ.png',
+    ),
+    'kraken': NHLTeamPack(
+        slug='kraken', espn_team_id='124292', espn_slug='sea',
+        abbrev='SEA', name='Seattle Kraken', short_name='Kraken',
+        header_name='KRAKEN', primary_color=(153, 217, 217),
+        division='PACIFIC', logo_path='./logos/nhl/SEA.png',
+    ),
+    'canucks': NHLTeamPack(
+        slug='canucks', espn_team_id='22', espn_slug='van',
+        abbrev='VAN', name='Vancouver Canucks', short_name='Canucks',
+        header_name='CANUCKS', primary_color=(0, 32, 91),
+        division='PACIFIC', logo_path='./logos/nhl/VAN.png',
+    ),
+    'golden_knights': NHLTeamPack(
+        slug='golden_knights', espn_team_id='37', espn_slug='vgk',
+        abbrev='VGK', name='Vegas Golden Knights', short_name='Golden Knights',
+        header_name='KNIGHTS', primary_color=(180, 151, 90),
+        division='PACIFIC', logo_path='./logos/nhl/VGK.png',
+    ),
+    'bruins': NHLTeamPack(
+        slug='bruins', espn_team_id='1', espn_slug='bos',
+        abbrev='BOS', name='Boston Bruins', short_name='Bruins',
+        header_name='BRUINS', primary_color=(253, 183, 26),
+        division='ATLANTIC', logo_path='./logos/nhl/BOS.png',
+    ),
+    'sabres': NHLTeamPack(
+        slug='sabres', espn_team_id='2', espn_slug='buf',
+        abbrev='BUF', name='Buffalo Sabres', short_name='Sabres',
+        header_name='SABRES', primary_color=(0, 70, 139),
+        division='ATLANTIC', logo_path='./logos/nhl/BUF.png',
+    ),
+    'red_wings': NHLTeamPack(
+        slug='red_wings', espn_team_id='5', espn_slug='det',
+        abbrev='DET', name='Detroit Red Wings', short_name='Red Wings',
+        header_name='RED WINGS', primary_color=(206, 17, 38),
+        division='ATLANTIC', logo_path='./logos/nhl/DET.png',
+    ),
+    'panthers': NHLTeamPack(
+        slug='panthers', espn_team_id='26', espn_slug='fla',
+        abbrev='FLA', name='Florida Panthers', short_name='Panthers',
+        header_name='PANTHERS', primary_color=(200, 16, 46),
+        division='ATLANTIC', logo_path='./logos/nhl/FLA.png',
+    ),
+    'canadiens': NHLTeamPack(
+        slug='canadiens', espn_team_id='10', espn_slug='mtl',
+        abbrev='MTL', name='Montreal Canadiens', short_name='Canadiens',
+        header_name='CANADIENS', primary_color=(175, 30, 45),
+        division='ATLANTIC', logo_path='./logos/nhl/MTL.png',
+    ),
+    'senators': NHLTeamPack(
+        slug='senators', espn_team_id='14', espn_slug='ott',
+        abbrev='OTT', name='Ottawa Senators', short_name='Senators',
+        header_name='SENATORS', primary_color=(197, 32, 50),
+        division='ATLANTIC', logo_path='./logos/nhl/OTT.png',
+    ),
+    'lightning': NHLTeamPack(
+        slug='lightning', espn_team_id='20', espn_slug='tb',
+        abbrev='TB', name='Tampa Bay Lightning', short_name='Lightning',
+        header_name='LIGHTNING', primary_color=(0, 40, 104),
+        division='ATLANTIC', logo_path='./logos/nhl/TB.png',
+    ),
+    'maple_leafs': NHLTeamPack(
+        slug='maple_leafs', espn_team_id='21', espn_slug='tor',
+        abbrev='TOR', name='Toronto Maple Leafs', short_name='Maple Leafs',
+        header_name='MAPLE LEAFS', primary_color=(0, 32, 91),
+        division='ATLANTIC', logo_path='./logos/nhl/TOR.png',
+    ),
+    'hurricanes': NHLTeamPack(
+        slug='hurricanes', espn_team_id='7', espn_slug='car',
+        abbrev='CAR', name='Carolina Hurricanes', short_name='Hurricanes',
+        header_name='HURRICANES', primary_color=(204, 0, 0),
+        division='METROPOLITAN', logo_path='./logos/nhl/CAR.png',
+    ),
+    'blue_jackets': NHLTeamPack(
+        slug='blue_jackets', espn_team_id='29', espn_slug='cbj',
+        abbrev='CBJ', name='Columbus Blue Jackets', short_name='Blue Jackets',
+        header_name='BLUE JACKETS', primary_color=(0, 38, 84),
+        division='METROPOLITAN', logo_path='./logos/nhl/CBJ.png',
+    ),
+    'devils': NHLTeamPack(
+        slug='devils', espn_team_id='11', espn_slug='nj',
+        abbrev='NJ', name='New Jersey Devils', short_name='Devils',
+        header_name='DEVILS', primary_color=(206, 17, 38),
+        division='METROPOLITAN', logo_path='./logos/nhl/NJ.png',
+    ),
+    'islanders': NHLTeamPack(
+        slug='islanders', espn_team_id='12', espn_slug='nyi',
+        abbrev='NYI', name='New York Islanders', short_name='Islanders',
+        header_name='ISLANDERS', primary_color=(0, 83, 155),
+        division='METROPOLITAN', logo_path='./logos/nhl/NYI.png',
+    ),
+    'rangers': NHLTeamPack(
+        slug='rangers', espn_team_id='13', espn_slug='nyr',
+        abbrev='NYR', name='New York Rangers', short_name='Rangers',
+        header_name='RANGERS', primary_color=(0, 56, 168),
+        division='METROPOLITAN', logo_path='./logos/nhl/NYR.png',
+    ),
+    'flyers': NHLTeamPack(
+        slug='flyers', espn_team_id='15', espn_slug='phi',
+        abbrev='PHI', name='Philadelphia Flyers', short_name='Flyers',
+        header_name='FLYERS', primary_color=(247, 73, 2),
+        division='METROPOLITAN', logo_path='./logos/nhl/PHI.png',
+    ),
+    'penguins': NHLTeamPack(
+        slug='penguins', espn_team_id='16', espn_slug='pit',
+        abbrev='PIT', name='Pittsburgh Penguins', short_name='Penguins',
+        header_name='PENGUINS', primary_color=(252, 181, 20),
+        division='METROPOLITAN', logo_path='./logos/nhl/PIT.png',
+    ),
+    'capitals': NHLTeamPack(
+        slug='capitals', espn_team_id='23', espn_slug='wsh',
+        abbrev='WSH', name='Washington Capitals', short_name='Capitals',
+        header_name='CAPITALS', primary_color=(200, 16, 46),
+        division='METROPOLITAN', logo_path='./logos/nhl/WSH.png',
+    ),
+}
+
+
+def get_active_nhl_team(config: dict | None = None) -> NHLTeamPack:
+    """Resolve the hockey pack from config (or the user config file)"""
+    if config is None:
+        config = load_user_config()
+    slug = config.get('nhl_team', DEFAULT_NHL_TEAM_SLUG)
+    return NHL_TEAMS.get(slug, NHL_TEAMS[DEFAULT_NHL_TEAM_SLUG])
+
+
 
 def _active_packs(config: dict | None, packs: dict, main_key: str,
                   list_key: str, default_slug: str) -> list:

@@ -15,6 +15,7 @@ from scoreboard_config import DisplayConfig, PREVIEW_FILE_PATH
 from teams import (
     TEAMS, DEFAULT_TEAM_SLUG, NON_DEFAULT_OFF_KEYS, DEFAULT_CUSTOM_MESSAGES,
     apply_team_defaults, get_active_team, NFL_TEAMS, NFL_DIVISIONS,
+    NHL_TEAMS, NHL_DIVISIONS, DEFAULT_NHL_TEAM_SLUG,
     DEFAULT_NFL_TEAM_SLUG,
     get_active_nfl_teams, get_active_ncaab_teams,
     NCAAB_TEAMS, DEFAULT_NCAAB_TEAM_SLUG)
@@ -159,6 +160,7 @@ REBOOT_REQUIRED_KEYS = {
     'team',
     'nfl_team',
     'ncaab_team',
+    'nhl_team',
     'nfl_teams',
     'ncaab_teams',
     'panel_version',
@@ -174,6 +176,7 @@ APPLIES_LIVE_KEYS = {
     'zip_code', 'weather_api_key', 'custom_message', 'display_mode',
     'enable_weather', 'enable_allstar', 'enable_bears', 'enable_bears_news',
     'enable_nfl_scores',
+    'enable_nhl', 'enable_nhl_scores', 'enable_nhl_standings',
     'nfl_preempt_mlb', 'enable_pga', 'enable_pga_news', 'enable_pga_facts',
     'enable_ncaab', 'enable_ncaab_rankings', 'enable_ncaab_standings',
     'enable_ncaab_news', 'enable_ncaab_facts',
@@ -216,6 +219,7 @@ DEFAULT_CONFIG = {
         # Every chosen team per sport, main team (the key above) first.
         # Empty means just the main team; _normalize_team_lists fills it in.
         'nfl_teams': [],
+        'nhl_team': DEFAULT_NHL_TEAM_SLUG,
         'ncaab_teams': [],
         'zip_code': '',
         'weather_api_key': '',
@@ -226,6 +230,9 @@ DEFAULT_CONFIG = {
         'enable_bears': True,
         'enable_bears_news': True,
         'enable_nfl_scores': True,
+        'enable_nhl': True,
+        'enable_nhl_scores': True,
+        'enable_nhl_standings': True,
         'nfl_preempt_mlb': False,
         'enable_ncaab': True,
         'enable_ncaab_rankings': True,
@@ -300,6 +307,14 @@ def _nfl_by_division():
     return {division: {slug: pack for slug, pack in NFL_TEAMS.items()
                        if pack.division == division}
             for division in NFL_DIVISIONS}
+
+
+def _nhl_by_division():
+    """NHL packs grouped by division for the admin picker, in
+    teams.NHL_DIVISIONS order"""
+    return {division: {slug: pack for slug, pack in NHL_TEAMS.items()
+                       if pack.division == division}
+            for division in NHL_DIVISIONS}
 
 
 def _normalize_team_lists(config):
@@ -858,6 +873,25 @@ HTML_TEMPLATE = """
                     </div>
 
                     <div class="label-line" style="margin-top: 18px;">
+                        <strong>Hockey team</strong>
+                        {{ help("The NHL team shown on the hockey screens: its next game, the live score, the final and its division standings. The scoreboard needs a restart after you change this.") }}
+                    </div>
+                    {% for division, packs in nhl_divisions.items() %}
+                    <details class="team-group" data-nhl-division="{{ division }}">
+                        <summary>{{ division }}</summary>
+                        <div class="team-grid">
+                        {% for slug, t in packs.items() %}
+                            <label class="team-option">
+                                <input type="radio" name="nhl_team" value="{{ slug }}">
+                                <img src="/nhl_logo/{{ slug }}" alt="" loading="lazy">
+                                <span>{{ t.name }}</span>
+                            </label>
+                        {% endfor %}
+                        </div>
+                    </details>
+                    {% endfor %}
+
+                    <div class="label-line" style="margin-top: 18px;">
                         <strong>College basketball teams</strong>
                         {{ help("The college teams shown on the basketball screens: games, rankings, conference standings, news and trivia. Pick one or more; each team gets its own screens in turn. The scoreboard needs a restart after you change this.") }}
                     </div>
@@ -971,6 +1005,9 @@ HTML_TEMPLATE = """
                     {{ toggle('enable_bears', 'NFL team games', 'During football season, shows your football team’s next game or the live score.') }}
                     {{ toggle('enable_bears_news', 'NFL team news', 'Scrolls the latest news headlines about your football team.') }}
                     {{ toggle('enable_nfl_scores', 'NFL scores, every game', 'During football season, pages through the score of every NFL game this week, two games at a time.') }}
+                    {{ toggle('enable_nhl', 'Hockey team games', 'During hockey season, shows your hockey team’s next game, the live score with period, clock and shots on goal, and the final with goals by period. A live game takes the screen whenever no baseball game is on.') }}
+                    {{ toggle('enable_nhl_scores', 'NHL scores, every game', 'During hockey season, scrolls through the score of every NHL game today.') }}
+                    {{ toggle('enable_nhl_standings', 'Hockey standings', 'Shows your hockey team’s division standings.') }}
                     {{ toggle('nfl_preempt_mlb', 'Football beats baseball', 'When ON, a live football game takes over the whole screen, even during a baseball game. When OFF (the usual setting), baseball comes first.') }}
                     {{ toggle('enable_ncaab', 'College basketball games', 'During basketball season, shows your college team’s next game, a game-day countdown, the live score and the final. A live game takes the screen whenever no baseball game is on.') }}
                     {{ toggle('enable_ncaab_rankings', 'College basketball rankings', 'Shows your team’s national rank and the AP Top 25.') }}
@@ -1279,6 +1316,7 @@ HTML_TEMPLATE = """
             team: 'Baseball team',
             nfl_team: 'Football team',
             ncaab_team: 'College basketball team',
+            nhl_team: 'Hockey team',
             nfl_teams: 'Football teams',
             ncaab_teams: 'College basketball teams',
         };
@@ -1413,6 +1451,14 @@ HTML_TEMPLATE = """
                 `input[name="ncaab_team"][value="${ncaabSlug}"]`);
             if (ncaabRadio) ncaabRadio.checked = true;
 
+            const nhlRadio = document.querySelector(
+                `input[name="nhl_team"][value="${config.nhl_team || 'blackhawks'}"]`);
+            if (nhlRadio) {
+                nhlRadio.checked = true;
+                // Open the chosen team's division so the choice is visible
+                nhlRadio.closest('details').open = true;
+            }
+
             [['nfl', config.nfl_teams || [nflSlug]],
              ['ncaab', config.ncaab_teams || [ncaabSlug]]].forEach(function([sport, slugs]) {
                 document.querySelectorAll(`input[name="${sport}_teams"]`).forEach(function(box) {
@@ -1461,6 +1507,9 @@ HTML_TEMPLATE = """
             document.getElementById('enable_bears').checked = config.enable_bears !== false;
             document.getElementById('enable_bears_news').checked = config.enable_bears_news !== false;
             document.getElementById('enable_nfl_scores').checked = config.enable_nfl_scores !== false;
+            document.getElementById('enable_nhl').checked = config.enable_nhl !== false;
+            document.getElementById('enable_nhl_scores').checked = config.enable_nhl_scores !== false;
+            document.getElementById('enable_nhl_standings').checked = config.enable_nhl_standings !== false;
             document.getElementById('nfl_preempt_mlb').checked = config.nfl_preempt_mlb === true;
             ['enable_ncaab', 'enable_ncaab_rankings', 'enable_ncaab_standings',
              'enable_ncaab_news', 'enable_ncaab_facts'].forEach(function(key) {
@@ -1735,10 +1784,12 @@ HTML_TEMPLATE = """
             const checkedTeamRadio = document.querySelector('input[name="team"]:checked');
             const checkedNflRadio = document.querySelector('input[name="nfl_team"]:checked');
             const checkedNcaabRadio = document.querySelector('input[name="ncaab_team"]:checked');
+            const checkedNhlRadio = document.querySelector('input[name="nhl_team"]:checked');
             const config = {
                 team: checkedTeamRadio ? checkedTeamRadio.value : 'cubs',
                 nfl_team: checkedNflRadio ? checkedNflRadio.value : 'bears',
                 ncaab_team: checkedNcaabRadio ? checkedNcaabRadio.value : 'illini',
+                nhl_team: checkedNhlRadio ? checkedNhlRadio.value : 'blackhawks',
                 nfl_teams: [...document.querySelectorAll('input[name="nfl_teams"]:checked')].map(b => b.value),
                 ncaab_teams: [...document.querySelectorAll('input[name="ncaab_teams"]:checked')].map(b => b.value),
                 zip_code: document.getElementById('zip_code').value,
@@ -1750,6 +1801,9 @@ HTML_TEMPLATE = """
                 enable_bears: document.getElementById('enable_bears').checked,
                 enable_bears_news: document.getElementById('enable_bears_news').checked,
                 enable_nfl_scores: document.getElementById('enable_nfl_scores').checked,
+                enable_nhl: document.getElementById('enable_nhl').checked,
+                enable_nhl_scores: document.getElementById('enable_nhl_scores').checked,
+                enable_nhl_standings: document.getElementById('enable_nhl_standings').checked,
                 nfl_preempt_mlb: document.getElementById('nfl_preempt_mlb').checked,
                 enable_ncaab: document.getElementById('enable_ncaab').checked,
                 enable_ncaab_rankings: document.getElementById('enable_ncaab_rankings').checked,
@@ -2105,6 +2159,7 @@ def admin():
         ncaab_teams=NCAAB_TEAMS,
         ncaab_conferences=_ncaab_by_conference(),
         nfl_divisions=_nfl_by_division(),
+        nhl_divisions=_nhl_by_division(),
         active_team=get_active_team(config),
         team_default_messages=DEFAULT_CUSTOM_MESSAGES,
         non_default_off_keys=NON_DEFAULT_OFF_KEYS
@@ -2122,6 +2177,14 @@ def team_logo(slug):
 @app.route('/nfl_logo/<slug>')
 def nfl_logo(slug):
     pack = NFL_TEAMS.get(slug)
+    if pack is None:
+        return ('Not found', 404)
+    return send_file(pack.logo_path, mimetype='image/png')
+
+
+@app.route('/nhl_logo/<slug>')
+def nhl_logo(slug):
+    pack = NHL_TEAMS.get(slug)
     if pack is None:
         return ('Not found', 404)
     return send_file(pack.logo_path, mimetype='image/png')
