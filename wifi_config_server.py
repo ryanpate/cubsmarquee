@@ -173,6 +173,7 @@ REBOOT_REQUIRED_KEYS = {
 APPLIES_LIVE_KEYS = {
     'zip_code', 'weather_api_key', 'custom_message', 'display_mode',
     'enable_weather', 'enable_allstar', 'enable_bears', 'enable_bears_news',
+    'enable_nfl_scores',
     'nfl_preempt_mlb', 'enable_pga', 'enable_pga_news', 'enable_pga_facts',
     'enable_ncaab', 'enable_ncaab_rankings', 'enable_ncaab_standings',
     'enable_ncaab_news', 'enable_ncaab_facts',
@@ -224,6 +225,7 @@ DEFAULT_CONFIG = {
         'enable_allstar': True,
         'enable_bears': True,
         'enable_bears_news': True,
+        'enable_nfl_scores': True,
         'nfl_preempt_mlb': False,
         'enable_ncaab': True,
         'enable_ncaab_rankings': True,
@@ -968,6 +970,7 @@ HTML_TEMPLATE = """
                     <h3 class="group">Football, basketball &amp; golf</h3>
                     {{ toggle('enable_bears', 'NFL team games', 'During football season, shows your football team’s next game or the live score.') }}
                     {{ toggle('enable_bears_news', 'NFL team news', 'Scrolls the latest news headlines about your football team.') }}
+                    {{ toggle('enable_nfl_scores', 'NFL scores, every game', 'During football season, pages through the score of every NFL game this week, two games at a time.') }}
                     {{ toggle('nfl_preempt_mlb', 'Football beats baseball', 'When ON, a live football game takes over the whole screen, even during a baseball game. When OFF (the usual setting), baseball comes first.') }}
                     {{ toggle('enable_ncaab', 'College basketball games', 'During basketball season, shows your college team’s next game, a game-day countdown, the live score and the final. A live game takes the screen whenever no baseball game is on.') }}
                     {{ toggle('enable_ncaab_rankings', 'College basketball rankings', 'Shows your team’s national rank and the AP Top 25.') }}
@@ -1457,6 +1460,7 @@ HTML_TEMPLATE = """
             document.getElementById('enable_allstar').checked = config.enable_allstar !== false;
             document.getElementById('enable_bears').checked = config.enable_bears !== false;
             document.getElementById('enable_bears_news').checked = config.enable_bears_news !== false;
+            document.getElementById('enable_nfl_scores').checked = config.enable_nfl_scores !== false;
             document.getElementById('nfl_preempt_mlb').checked = config.nfl_preempt_mlb === true;
             ['enable_ncaab', 'enable_ncaab_rankings', 'enable_ncaab_standings',
              'enable_ncaab_news', 'enable_ncaab_facts'].forEach(function(key) {
@@ -1745,6 +1749,7 @@ HTML_TEMPLATE = """
                 enable_allstar: document.getElementById('enable_allstar').checked,
                 enable_bears: document.getElementById('enable_bears').checked,
                 enable_bears_news: document.getElementById('enable_bears_news').checked,
+                enable_nfl_scores: document.getElementById('enable_nfl_scores').checked,
                 nfl_preempt_mlb: document.getElementById('nfl_preempt_mlb').checked,
                 enable_ncaab: document.getElementById('enable_ncaab').checked,
                 enable_ncaab_rankings: document.getElementById('enable_ncaab_rankings').checked,

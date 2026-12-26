@@ -337,3 +337,14 @@ def test_saving_the_admin_page_keeps_a_holiday_preview(client, tmp_path):
     client.post('/save_config', json={'enable_holiday_facts': True})
     saved = json.loads((tmp_path / 'config.json').read_text())
     assert saved['holiday_preview'] == 'christmas'
+
+
+def test_league_scoreboard_switch_defaults_on_and_round_trips(client):
+    import wifi_config_server as wcs
+    html = client.get('/admin').get_data(as_text=True)
+    assert 'id="enable_nfl_scores"' in html
+    assert html.count("getElementById('enable_nfl_scores')") == 2
+    assert wcs.load_config()['enable_nfl_scores'] is True
+    resp = client.post('/save_config', json={'enable_nfl_scores': False})
+    assert resp.get_json()['reboot_required'] is False
+    assert wcs.load_config()['enable_nfl_scores'] is False
