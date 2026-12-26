@@ -86,7 +86,7 @@ main.py (CubsScoreboard)
 
 ### Off-Season Content Rotation
 1. Weather display with animations (2 min)
-2. Bears game info - if NFL season (3 min), then every NFL score of the week (one upward scroll, about 40 s)
+2. Bears game info - if NFL season (3 min on a game day; the static next-game card is capped at 1 min, `GameConfig.NFL_NEXT_GAME_CARD_SECONDS`), then every NFL score of the week (one upward scroll, about 40 s)
 3. College basketball game - if basketball season (2 min)
 4. Bears news - if available (2 min)
 5. College basketball rankings, then conference standings - if basketball season (1 min each)

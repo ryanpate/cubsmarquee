@@ -984,3 +984,40 @@ class TestHybridRotationYieldsToMlbPregame:
         # An outage must not cut every rotation short after one segment
         cb = self._captured_callback(monkeypatch, RuntimeError('statsapi down'))
         assert cb() is False
+
+
+class TestCardDurations:
+    def _durations(self, monkeypatch, events, **kwargs):
+        """Which card display_bears_info shows, and for how long"""
+        d = _make_bears(events)
+        calls = []
+        monkeypatch.setattr(d, '_should_update_schedule', lambda: False)
+        monkeypatch.setattr(
+            d, '_display_game_day',
+            lambda g, dur, loop_until_final=False, yield_to=None:
+                calls.append(('game_day', dur)))
+        monkeypatch.setattr(
+            d, '_display_next_game',
+            lambda g, dur: calls.append(('next_game', dur)))
+        d.display_bears_info(**kwargs)
+        return calls
+
+    def test_the_static_next_game_card_is_capped(self, monkeypatch):
+        from scoreboard_config import GameConfig
+        assert self._durations(monkeypatch, [_event(5)], duration=180) == [
+            ('next_game', GameConfig.NFL_NEXT_GAME_CARD_SECONDS)]
+        assert GameConfig.NFL_NEXT_GAME_CARD_SECONDS == 60
+
+    def test_a_shorter_slot_is_not_stretched_to_the_cap(self, monkeypatch):
+        assert self._durations(monkeypatch, [_event(5)], duration=45) == [
+            ('next_game', 45)]
+
+    def test_game_day_keeps_the_whole_slot(self, monkeypatch):
+        assert self._durations(monkeypatch, [_event(0)], duration=180) == [
+            ('game_day', 180)]
+
+    def test_todays_game_shown_as_scheduled_keeps_the_whole_slot(
+            self, monkeypatch):
+        assert self._durations(
+            monkeypatch, [_event(0)], duration=180,
+            force_scheduled=True) == [('next_game', 180)]

@@ -325,6 +325,9 @@ class GameConfig:
     # Off-season rotation durations (in minutes)
     WEATHER_DISPLAY_DURATION: int = 2
     BEARS_DISPLAY_DURATION: int = 3
+    # The upcoming-game card never changes, so on a day without a game it
+    # gets a minute of the slot rather than all of it (seconds)
+    NFL_NEXT_GAME_CARD_SECONDS: int = 60
     BEARS_NEWS_DURATION: int = 2
     NCAAB_DISPLAY_DURATION: int = 2
     NCAAB_RANKINGS_DURATION: int = 1
