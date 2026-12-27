@@ -17,6 +17,7 @@ from live_game_handler import LiveGameHandler
 from off_season_handler import OffSeasonHandler
 from allstar_display import AllStarDisplay
 from scoreboard_config import GameConfig
+from teams import get_live_priority, get_live_turn_seconds
 from setup_display import SetupDisplay, needs_setup
 from logger import setup_logging, get_logger
 from config_validator import validate_config_on_startup
@@ -25,9 +26,14 @@ from config_validator import validate_config_on_startup
 # Global flag for graceful shutdown
 _shutdown_requested: bool = False
 
-# Shortest time one pass of the NFL takeover branch may take. It exists
-# purely to bound the retry rate when the takeover display returns early.
+# Shortest time one pass of the live-game takeover branch may take. It
+# exists purely to bound the retry rate when the takeover display returns
+# early.
 NFL_PREEMPT_MIN_SECONDS: int = 30
+
+# How often a baseball screen asks the other sports whether it should
+# step aside. Those screens ask every frame; the answer is kept this long.
+GIVES_WAY_CHECK_SECONDS: int = 15
 
 # Module logger
 logger = get_logger("main")
@@ -49,6 +55,11 @@ def is_shutdown_requested() -> bool:
 
 class CubsScoreboard:
     """Main Cubs Scoreboard Application"""
+
+    # When baseball's current turn began while it shares the screen with
+    # another sport of the same rank, else None
+    _mlb_turn_started: float | None = None
+    _gives_way_checked: tuple[float, bool] | None = None
 
     def __init__(self) -> None:
         """Initialize the scoreboard application"""
@@ -137,27 +148,6 @@ class CubsScoreboard:
                         # we just fall through and will re-enter on the next iteration.
                         continue
 
-                    # Football-first mode: a live NFL game takes the screen
-                    # the way a live MLB game normally would.
-                    if self._nfl_preempts():
-                        logger.info(
-                            "NFL game live and nfl_preempt_mlb set - "
-                            "NFL takes over the display")
-                        self.manager.set_status('NFL game')
-                        started = time.time()
-                        self.off_season_handler.show_live_nfl()
-                        if is_shutdown_requested():
-                            break
-                        # display_bears_info has early returns that draw
-                        # nothing - a failed schedule fetch is one - so this
-                        # branch cannot assume the call blocks for the game.
-                        # Without a floor, a dead schedule endpoint plus a
-                        # scoreboard still reporting 'in' spins the loop at
-                        # network speed with a frozen panel.
-                        self._sleep_interruptibly(
-                            NFL_PREEMPT_MIN_SECONDS - (time.time() - started))
-                        continue
-
                     if self.is_off_season():
                         logger.info(
                             "Off-season detected - entering off-season display mode")
@@ -165,9 +155,8 @@ class CubsScoreboard:
                         self.off_season_handler.display_off_season_content()
                         if is_shutdown_requested():
                             break
-                        # It returns either because the season started or
-                        # because an NFL takeover is pending; re-evaluate
-                        # the guards above rather than assuming the former.
+                        # It returns when the season starts; re-evaluate
+                        # the guards above.
                         continue
 
                     self.process_game_cycle()
@@ -240,24 +229,35 @@ class CubsScoreboard:
         except Exception:
             return 'auto'
 
-    def _nfl_preempts(self, config_path: str = '/home/pi/config.json') -> bool:
-        """True when the user wants football first and an NFL game is live.
-
-        Off by default, so existing boards keep MLB priority. Any failure
-        returns False, which leaves normal MLB routing in charge.
-        """
+    def _mlb_gives_way(self) -> bool:
+        """True when a baseball screen should step aside: a higher-ranked
+        game is live, or baseball shares the screen and its turn is up.
+        Asks the other sports at most every GIVES_WAY_CHECK_SECONDS."""
+        now = time.time()
+        if (self._gives_way_checked is not None
+                and now - self._gives_way_checked[0] < GIVES_WAY_CHECK_SECONDS):
+            return self._gives_way_checked[1]
+        gives_way = False
         try:
-            with open(config_path, 'r') as f:
-                if not json.load(f).get('nfl_preempt_mlb', False):
-                    return False
-        except Exception:
-            return False
-
-        try:
-            return self.off_season_handler.live_nfl_display() is not None
+            handler = self.off_season_handler
+            ranks = get_live_priority(handler.config)
+            if all(ranks['mlb'] < rank
+                   for sport, rank in ranks.items() if sport != 'mlb'):
+                # Baseball outranks everything (the default): nothing can
+                # take the screen, so the other sports are never asked
+                return False
+            holders = handler.screen_holders(with_mlb=True)
+            if 'mlb' not in holders:
+                gives_way = bool(holders)
+            elif len(holders) > 1:
+                gives_way = (
+                    self._mlb_turn_started is None
+                    or now - self._mlb_turn_started
+                    >= get_live_turn_seconds(handler.config))
         except Exception as e:
-            logger.error(f"NFL preempt check failed: {e}")
-            return False
+            logger.error(f"Live priority check failed: {e}")
+        self._gives_way_checked = (now, gives_way)
+        return gives_way
 
     def process_game_cycle(self) -> None:
         """Process one complete game cycle"""
@@ -281,47 +281,28 @@ class CubsScoreboard:
                     self.allstar_display.display_derby_final(60)
                 return
 
-            # No MLB game on right now but an NFL game is live: show the
-            # football game until it ends or an MLB game reaches pre-game.
-            # Checked here rather than in run() because the postponed,
-            # cancelled and game-over branches re-enter this method directly.
-            if self.off_season_handler.nfl_fills_idle_screen():
-                logger.info("NFL game live and no MLB game on - showing NFL game")
-                self.manager.set_status('NFL game')
+            # Football, basketball and hockey games that are live: the
+            # live_priority ranks say whether they hold the screen, share
+            # it with baseball or wait behind it. Checked here rather than
+            # in run() because the postponed, cancelled and game-over
+            # branches re-enter this method directly.
+            holders = self.off_season_handler.in_season_holders()
+            self._mlb_turn_started = None
+            self._gives_way_checked = None
+            if [sport for sport in holders if sport != 'mlb']:
+                logger.info(f"Live game(s) hold the screen: {holders}")
+                self.manager.set_status('Live game')
                 started = time.time()
-                self.off_season_handler.show_live_nfl(
-                    yield_to=self.off_season_handler.mlb_game_active)
-                # Same floor as the nfl_preempt_mlb branch in run(): the
-                # call can return at once without drawing anything
+                self.off_season_handler.show_live_holders(
+                    holders, with_mlb=True)
+                # The call can return at once without drawing anything (a
+                # failed schedule fetch); the floor bounds the retry rate
                 self._sleep_interruptibly(
                     NFL_PREEMPT_MIN_SECONDS - (time.time() - started))
-                return
-
-            # Likewise a live college basketball game: the NCAA tournament
-            # overlaps spring training and the first weeks of the season.
-            if self.off_season_handler.ncaab_fills_idle_screen():
-                logger.info("College basketball game live and no MLB game "
-                            "on - showing basketball game")
-                self.manager.set_status('College basketball game')
-                started = time.time()
-                self.off_season_handler.show_live_ncaab(
-                    yield_to=self.off_season_handler.mlb_game_active)
-                self._sleep_interruptibly(
-                    NFL_PREEMPT_MIN_SECONDS - (time.time() - started))
-                return
-
-            # And a live hockey game: the NHL season opens in October and
-            # its playoffs run from April into June.
-            if self.off_season_handler.nhl_fills_idle_screen():
-                logger.info("Hockey game live and no MLB game on - "
-                            "showing hockey game")
-                self.manager.set_status('Hockey game')
-                started = time.time()
-                self.off_season_handler.show_live_nhl(
-                    yield_to=self.off_season_handler.mlb_game_active)
-                self._sleep_interruptibly(
-                    NFL_PREEMPT_MIN_SECONDS - (time.time() - started))
-                return
+                if 'mlb' not in holders:
+                    return
+                # Same rank as baseball: its turn comes next
+                self._mlb_turn_started = time.time()
 
             # Get current schedule
             game_data: list[dict[str, Any]] = self.manager.get_schedule()
@@ -509,9 +490,7 @@ class CubsScoreboard:
                     between_callback=lambda: (
                         self.allstar_display.asg_is_live()
                         or self.allstar_display.derby_is_live()
-                        or self.off_season_handler.nfl_fills_idle_screen()
-                        or self.off_season_handler.ncaab_fills_idle_screen()
-                        or self.off_season_handler.nhl_fills_idle_screen()
+                        or self.off_season_handler.live_game_waiting()
                         or self.off_season_handler.mlb_game_active(
                             on_error=False)))
             return
@@ -533,16 +512,20 @@ class CubsScoreboard:
                 self.off_season_handler._display_rotation_cycle()
 
         elif status in ['Warmup', 'Pre-Game']:
-            self.state_handler.display_warmup(
-                game_data, self.current_game_index, lineup, gameid
-            )
+            if self.state_handler.display_warmup(
+                game_data, self.current_game_index, lineup, gameid,
+                yield_to=self._mlb_gives_way
+            ):
+                return  # stepped aside for another sport's game
             # After warmup, transition to game
             self.process_game_cycle()
 
         elif status.startswith('Delayed'):
-            self.state_handler.display_delayed(
-                game_data, self.current_game_index, lineup, gameid
-            )
+            if self.state_handler.display_delayed(
+                game_data, self.current_game_index, lineup, gameid,
+                yield_to=self._mlb_gives_way
+            ):
+                return  # stepped aside for another sport's game
             # After delay, transition to game
             self.process_game_cycle()
 
@@ -557,9 +540,14 @@ class CubsScoreboard:
               or 'challenge' in status.lower()
               or 'review' in status.lower()):
             # Replay challenges / umpire reviews are mid-game states
-            self.live_handler.display_game_on(
-                game_data, self.current_game_index, gameid
-            )
+            if self.live_handler.display_game_on(
+                game_data, self.current_game_index, gameid,
+                yield_to=self._mlb_gives_way
+            ):
+                # Stepped aside for another sport's game. Returning rather
+                # than re-entering keeps a game of 90-second turns from
+                # nesting a call per turn.
+                return
             # After game ends, cycle continues
             self.process_game_cycle()
 

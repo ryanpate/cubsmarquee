@@ -108,12 +108,12 @@ class TestLiveBasketballPriority:
         main, other = _FakeDisplay('ill'), _FakeDisplay('uk', live=True)
         h = _handler(ncaab=(main, other))
         assert h.live_ncaab_display() is other
-        assert h.ncaab_fills_idle_screen() is True
+        assert h.screen_holders(with_mlb=True) == ['ncaab']
 
     def test_nobody_playing_is_none(self):
         h = _handler(ncaab=(_FakeDisplay('ill'), _FakeDisplay('uk')))
         assert h.live_ncaab_display() is None
-        assert h.ncaab_fills_idle_screen() is False
+        assert h.screen_holders(with_mlb=True) == []
 
     def test_show_live_puts_the_main_teams_game_on_until_final(self):
         main, other = _FakeDisplay('ill', live=True), _FakeDisplay('uk', live=True)
@@ -154,12 +154,14 @@ class TestLiveFootballPriority:
         main, other = _FakeDisplay('chi'), _FakeDisplay('kc', live=True)
         h = _handler(nfl=(main, other))
         assert h.live_nfl_display() is other
-        assert h.nfl_fills_idle_screen() is True
+        assert h.screen_holders(with_mlb=True) == ['nfl']
 
     def test_the_other_team_can_take_over_from_baseball(self):
         main, other = _FakeDisplay('chi'), _FakeDisplay('kc', live=True)
-        h = _handler(nfl=(main, other), config={'nfl_preempt_mlb': True})
-        assert h._nfl_takeover_pending() is True
+        football_first = {'mlb': 2, 'nfl': 1, 'ncaab': 3, 'nhl': 3}
+        h = _handler(nfl=(main, other), mlb_active=True,
+                     config={'live_priority': football_first})
+        assert h.screen_holders(with_mlb=True) == ['nfl']
 
     def test_show_live_gives_way_to_the_main_team(self):
         main, other = _FakeDisplay('chi'), _FakeDisplay('kc', live=True)
@@ -249,24 +251,6 @@ class TestRotationShowsEveryTeam:
         assert seen == [
             ('bears', NFL_TEAMS['bears'].primary_color, ['BEARS NEWS - A']),
             ('chiefs', NFL_TEAMS['chiefs'].primary_color, None)]
-
-
-# --- main.py --------------------------------------------------------------
-
-class TestRunLoopUsesTheLiveTeam:
-    def _board(self, tmp_path, handler):
-        import main as m
-        path = tmp_path / 'config.json'
-        path.write_text(json.dumps({'nfl_preempt_mlb': True}))
-        board = m.CubsScoreboard.__new__(m.CubsScoreboard)
-        board.off_season_handler = handler
-        return board, str(path)
-
-    def test_football_first_counts_the_second_teams_game(self, tmp_path):
-        handler = _handler(nfl=(_FakeDisplay('chi'),
-                                _FakeDisplay('kc', live=True)))
-        board, path = self._board(tmp_path, handler)
-        assert board._nfl_preempts(config_path=path) is True
 
 
 # --- Admin ----------------------------------------------------------------

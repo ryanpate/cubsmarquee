@@ -6,7 +6,7 @@ import time
 import pendulum
 import statsapi
 from PIL import Image
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Callable
 
 from scoreboard_config import (
     Colors, Fonts, Positions, GameConfig, DisplayConfig,
@@ -61,9 +61,11 @@ class LiveGameHandler:
         self._last_scrolled_description: str | None = None
 
     def display_game_on(
-        self, game_data: list[dict[str, Any]], game_index: int, gameid: int
-    ) -> None:
-        """Main game display loop"""
+        self, game_data: list[dict[str, Any]], game_index: int, gameid: int,
+        yield_to: Callable[[], bool] | None = None
+    ) -> bool:
+        """Main game display loop. Returns True when it stopped because
+        yield_to said another sport's game should have the screen."""
         self.is_cubs_home = (
             game_data[game_index]['home_id'] == self.team.mlb_team_id)
 
@@ -91,7 +93,10 @@ class LiveGameHandler:
                     or current_status.startswith('Suspend')
                     or current_status.startswith('Postpon')
                     or current_status == 'Cancelled'):
-                return
+                return False
+
+            if yield_to is not None and yield_to():
+                return True
 
             # Get current game data. The live feed already carries the
             # play-by-play under liveData.plays, so asking for it separately
@@ -242,6 +247,7 @@ class LiveGameHandler:
                 if time.time() >= self.manager.split_squad_switch_time:
                     # Return to main loop to switch to next game
                     break
+        return False
 
     def _get_last_play_description(self, play_data) -> str | None:
         """Full description sentence for the latest finished play"""
@@ -923,12 +929,10 @@ class LiveGameHandler:
                 time.sleep(GameConfig.GAME_OVER_WAIT_TIME)
                 break
 
-            # A live NFL or college basketball game takes the screen once
-            # the final has shown
+            # A live football, basketball or hockey game takes the screen
+            # once the final has shown
             has_handler = getattr(self, 'off_season_handler', None) is not None
-            if has_handler and (
-                    self.off_season_handler.nfl_fills_idle_screen()
-                    or self.off_season_handler.ncaab_fills_idle_screen()):
+            if has_handler and self.off_season_handler.live_game_waiting():
                 break
 
             # Cycle through off-season content (weather, Bears, PGA, etc.)
@@ -940,8 +944,7 @@ class LiveGameHandler:
                     self.off_season_handler._display_rotation_cycle(
                         between_callback=lambda: (
                             show_game_over_interlude()
-                            or self.off_season_handler.nfl_fills_idle_screen()
-                            or self.off_season_handler.ncaab_fills_idle_screen()))
+                            or self.off_season_handler.live_game_waiting()))
                     logger.info("Post-game rotation cycle completed")
                 except Exception as e:
                     logger.error(f"Error in post-game rotation cycle: {e}")

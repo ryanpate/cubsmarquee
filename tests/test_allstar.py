@@ -701,9 +701,8 @@ class TestLiveTakeover:
         board.manager = Mock()
         board.allstar_display = Mock()
         board.off_season_handler = Mock()
-        board.off_season_handler.nfl_fills_idle_screen.return_value = False
-        board.off_season_handler.ncaab_fills_idle_screen.return_value = False
-        board.off_season_handler.nhl_fills_idle_screen.return_value = False
+        board.off_season_handler.live_game_waiting.return_value = False
+        board.off_season_handler.in_season_holders.return_value = []
         board.state_handler = Mock()
         return board
 

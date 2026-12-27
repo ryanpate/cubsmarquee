@@ -2893,3 +2893,39 @@ def contrast_background(pack: TeamPack) -> RGBColor:
 def data_path_candidates(basename: str) -> list[str]:
     """Lookup locations for team data files, repo dir first then Pi home"""
     return [f'./{basename}', f'/home/pi/{basename}']
+
+
+# Which sport holds the screen when games are live at once. A lower number
+# is a higher rank; sports with the same rank take turns.
+DEFAULT_LIVE_PRIORITY: dict[str, int] = {
+    'mlb': 1, 'nfl': 2, 'ncaab': 2, 'nhl': 2}
+DEFAULT_LIVE_TURN_SECONDS = 90
+LIVE_TURN_SECONDS_RANGE = (30, 600)
+
+
+def get_live_priority(config: dict) -> dict[str, int]:
+    """The rank of each sport, 1 (first) to 4. A missing or bad rank falls
+    back to that sport's default. A config from before the ranks existed
+    that had the football-beats-baseball switch on keeps football first."""
+    saved = config.get('live_priority')
+    if not isinstance(saved, dict):
+        if config.get('nfl_preempt_mlb'):
+            return {'mlb': 2, 'nfl': 1, 'ncaab': 3, 'nhl': 3}
+        return dict(DEFAULT_LIVE_PRIORITY)
+    ranks = {}
+    for sport, default in DEFAULT_LIVE_PRIORITY.items():
+        rank = saved.get(sport)
+        valid = type(rank) is int and 1 <= rank <= len(DEFAULT_LIVE_PRIORITY)
+        ranks[sport] = rank if valid else default
+    return ranks
+
+
+def get_live_turn_seconds(config: dict) -> int:
+    """How long each game stays up when sports of the same rank take turns"""
+    try:
+        seconds = int(config.get('live_turn_seconds',
+                                 DEFAULT_LIVE_TURN_SECONDS))
+    except (TypeError, ValueError):
+        return DEFAULT_LIVE_TURN_SECONDS
+    low, high = LIVE_TURN_SECONDS_RANGE
+    return max(low, min(high, seconds))

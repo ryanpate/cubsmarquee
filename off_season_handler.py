@@ -12,7 +12,8 @@ from typing import TYPE_CHECKING, Any
 from scoreboard_config import Colors, GameConfig, DisplayConfig, RGBColor, get_scroll_delay, load_user_config, create_team_gradient_background
 from teams import (
     get_active_team, get_active_nfl_teams, get_active_ncaab_teams,
-    apply_team_defaults, data_path_candidates)
+    apply_team_defaults, data_path_candidates,
+    get_live_priority, get_live_turn_seconds)
 from rss_fetch import fetch_feed, is_probably_english
 from weather_display import WeatherDisplay
 from bears_display import BearsDisplay
@@ -51,9 +52,10 @@ class OffSeasonHandler:
     # the loop would spin on the ESPN liveness check with a frozen panel.
     NFL_LIVE_MIN_SECONDS = 30
 
-    # How long each game holds the screen when an NFL game and a college
-    # basketball game are live at once and the two take turns.
-    SHARED_LIVE_SECONDS = 90
+    # A game holding the screen alone asks whether it still should at most
+    # this often: the question goes to the other sports' APIs.
+    HOLDERS_CHECK_SECONDS = 10
+    _holders_checked: tuple[float, bool] | None = None
 
     # Displays for the second and later chosen teams of each sport, in
     # priority order. bears_display and ncaab_display are always the main
@@ -612,46 +614,106 @@ class OffSeasonHandler:
             return on_error
         return False
 
-    def nfl_fills_idle_screen(self) -> bool:
-        """True during the MLB season when an NFL game is live and no MLB
-        game is on, so the live football screen should take the display.
-
-        NFL is checked first: on a day without an NFL game that is a
-        cached-schedule lookup, so the MLB call is only made on game days.
-        """
+    def _sport_live(self, sport: str) -> bool:
+        """True when that sport's game screen is enabled and a chosen team
+        is playing right now. Any failure reads as not live."""
+        if sport == 'ncaab':
+            return self._ncaab_live()
+        if sport == 'nhl':
+            return self._nhl_live()
         if not self.config.get('enable_bears', True):
-            return False
-        try:
-            if self.live_nfl_display() is None:
-                return False
-        except Exception as e:
-            print(f"NFL live check failed: {e}")
-            return False
-        return not self.mlb_game_active()
-
-    def _nfl_takeover_pending(self) -> bool:
-        """True when a live NFL game should take the screen from MLB.
-
-        The config flag is read first so boards without the feature never
-        pay for the ESPN scoreboard call this makes.
-        """
-        if not self.config.get('nfl_preempt_mlb', False):
             return False
         try:
             return self.live_nfl_display() is not None
         except Exception as e:
-            print(f"NFL takeover check failed: {e}")
+            print(f"NFL live check failed: {e}")
             return False
 
-    def _off_season_nfl_live(self) -> bool:
-        """True when NFL content is enabled and its game is live.
+    def _sport_plays_today(self, sport: str) -> bool:
+        """True when that sport's cached schedule has a game today. No
+        network call."""
+        if sport == 'ncaab':
+            return self._ncaab_plays_today()
+        if sport == 'nhl':
+            return self._nhl_plays_today()
+        if not self.config.get('enable_bears', True):
+            return False
+        try:
+            return any(d._get_todays_game() is not None
+                       for d in self._nfl_displays())
+        except Exception:
+            return False
 
-        False under nfl_preempt_mlb, whose takeover the run loop owns.
+    def screen_holders(self, with_mlb: bool) -> list[str]:
+        """The sports that should have the screen right now, out of 'mlb',
+        'nfl', 'ncaab' and 'nhl': the live ones with the best rank in the
+        live_priority setting. More than one means they take turns.
+
+        Empty when no football, basketball or hockey game is live -
+        baseball alone needs no deciding, so it is only asked about (and
+        only with with_mlb, i.e. during its season) once another sport is
+        live. Baseball counts as on from pre-game through the last out.
         """
-        if (not self.config.get('enable_bears', True)
-                or self.config.get('nfl_preempt_mlb', False)):
-            return False
-        return self.live_nfl_display() is not None
+        live = [sport for sport in ('nfl', 'ncaab', 'nhl')
+                if self._sport_live(sport)]
+        if not live:
+            return []
+        if with_mlb and self.mlb_game_active():
+            live.insert(0, 'mlb')
+        ranks = get_live_priority(self.config)
+        best = min(ranks[sport] for sport in live)
+        return [sport for sport in live if ranks[sport] == best]
+
+    def live_game_waiting(self) -> bool:
+        """True during the baseball season when a football, basketball or
+        hockey game should have the screen right now: on its own or
+        sharing it with baseball."""
+        return any(sport != 'mlb'
+                   for sport in self.screen_holders(with_mlb=True))
+
+    def in_season_holders(self) -> list[str]:
+        """screen_holders for the baseball season, on freshly read
+        settings: nothing else reloads them while the season runs."""
+        self.config = self._load_config()
+        return self.screen_holders(with_mlb=True)
+
+    def _holders_moved(self, holders: list[str], with_mlb: bool) -> bool:
+        """True once `holders` no longer describes who should have the
+        screen. Asked every frame by some screens, so the answer is kept
+        for HOLDERS_CHECK_SECONDS."""
+        now = time.time()
+        if (self._holders_checked is not None
+                and now - self._holders_checked[0]
+                < self.HOLDERS_CHECK_SECONDS):
+            return self._holders_checked[1]
+        moved = self.screen_holders(with_mlb) != holders
+        self._holders_checked = (now, moved)
+        return moved
+
+    def show_live_holders(self, holders: list[str], with_mlb: bool) -> None:
+        """Put the football, basketball and hockey games in `holders` on
+        screen. A game holding the screen alone stays until it ends or the
+        holders change; games sharing it get one turn each. Baseball's own
+        turn is the caller's, since its screens live in main.py."""
+        shows = {'nfl': self.show_live_nfl, 'ncaab': self.show_live_ncaab,
+                 'nhl': self.show_live_nhl}
+        others = [sport for sport in holders if sport != 'mlb']
+        if len(holders) > 1:
+            turn = get_live_turn_seconds(self.config)
+            for sport in others:
+                shows[sport](duration=turn)
+            return
+        sport = others[0]
+        # Only another game today, or baseball, can change who holds it
+        rivals = with_mlb or any(
+            self._sport_plays_today(other)
+            for other in shows if other != sport)
+        if not rivals:
+            shows[sport]()
+            return
+        self._holders_checked = None
+        shows[sport](
+            yield_to=lambda: self._holders_moved(holders, with_mlb))
 
     def _is_basketball_season(self) -> bool:
         """College basketball season is whatever the teams' schedules say,
@@ -679,13 +741,6 @@ class OffSeasonHandler:
                        for d in self._ncaab_displays())
         except Exception:
             return False
-
-    def ncaab_fills_idle_screen(self) -> bool:
-        """True during the MLB season when the college basketball team is
-        playing and no MLB game is on - the NCAA tournament overlaps spring
-        training and Opening Day. Basketball is checked first: without a
-        game today that is a cached-schedule lookup."""
-        return self._ncaab_live() and not self.mlb_game_active()
 
     def _is_hockey_season(self) -> bool:
         """Hockey season is whatever the team's schedule says, so the
@@ -716,13 +771,6 @@ class OffSeasonHandler:
             return bool(self.hockey_display.plays_today())
         except Exception:
             return False
-
-    def nhl_fills_idle_screen(self) -> bool:
-        """True during the MLB season when the hockey team is playing and
-        no MLB game is on: October, and the playoffs in April to June.
-        Hockey is checked first: on an off day that is a cached-schedule
-        lookup."""
-        return self._nhl_live() and not self.mlb_game_active()
 
     def show_live_nhl(self, yield_to=None, duration=None) -> None:
         """Put the live hockey game on screen: until it is final, or for
@@ -779,97 +827,29 @@ class OffSeasonHandler:
                     self._display_message_cycle()
                 else:  # auto mode
                     # run() only reaches this loop in 'auto' once the MLB
-                    # season is over, so a live NFL game gets the whole
-                    # screen until it ends rather than one rotation slot.
-                    # no_games is left out: it can be forced mid-season,
-                    # where MLB keeps its priority.
-                    nfl_live = (display_mode == 'auto'
-                                and self._off_season_nfl_live())
-                    ncaab_live = display_mode == 'auto' and self._ncaab_live()
-                    nhl_live = display_mode == 'auto' and self._nhl_live()
-                    live_shows = [show for on, show in (
-                        (nfl_live, self.show_live_nfl),
-                        (ncaab_live, self.show_live_ncaab),
-                        (nhl_live, self.show_live_nhl)) if on]
-                    if len(live_shows) > 1:
-                        # Teams playing at once: none is hidden behind
-                        # another, they take turns.
-                        print("More than one live game - alternating")
+                    # season is over, so live games get the whole screen
+                    # rather than one rotation slot. no_games is left out:
+                    # it can be forced mid-season, where baseball's rank
+                    # is decided in main.py.
+                    holders = (self.screen_holders(with_mlb=False)
+                               if display_mode == 'auto' else [])
+                    if holders:
+                        print(f"Live game(s) hold the screen: {holders}")
                         started = time.time()
-                        for show in live_shows:
-                            show(duration=self.SHARED_LIVE_SECONDS)
+                        self.show_live_holders(holders, with_mlb=False)
+                        # A game screen can return without drawing (a
+                        # failed schedule fetch); the floor stops the loop
+                        # spinning on the liveness checks.
                         time.sleep(max(0, self.NFL_LIVE_MIN_SECONDS
                                        - (time.time() - started)))
-                        continue
-                    if nfl_live:
-                        print("Live NFL game - showing it until final")
-                        started = time.time()
-                        # Only on another sport's game day is there a
-                        # start to hand part of the screen time to
-                        starts = [live for plays, live in (
-                            (self._ncaab_plays_today, self._ncaab_live),
-                            (self._nhl_plays_today, self._nhl_live))
-                            if plays()]
-                        if len(starts) == 1:
-                            self.show_live_nfl(yield_to=starts[0])
-                        elif starts:
-                            self.show_live_nfl(
-                                yield_to=lambda: any(s() for s in starts))
-                        else:
-                            self.show_live_nfl()
-                        time.sleep(max(0, self.NFL_LIVE_MIN_SECONDS
-                                       - (time.time() - started)))
-                        continue
-                    if ncaab_live:
-                        print("Live college basketball game - showing it "
-                              "until final")
-                        started = time.time()
-                        self.show_live_ncaab(
-                            yield_to=lambda: (self._off_season_nfl_live()
-                                              or self._nfl_takeover_pending()
-                                              or self._nhl_live()))
-                        time.sleep(max(0, self.NFL_LIVE_MIN_SECONDS
-                                       - (time.time() - started)))
-                        if self._nfl_takeover_pending():
-                            return
-                        continue
-                    if nhl_live:
-                        print("Live hockey game - showing it until final")
-                        started = time.time()
-                        self.show_live_nhl(
-                            yield_to=lambda: (self._off_season_nfl_live()
-                                              or self._nfl_takeover_pending()
-                                              or self._ncaab_live()))
-                        time.sleep(max(0, self.NFL_LIVE_MIN_SECONDS
-                                       - (time.time() - started)))
-                        if self._nfl_takeover_pending():
-                            return
                         continue
 
-                    # Abort the rotation between segments when a live NFL
-                    # game should take over, and hand control back to the
-                    # run loop, whose preempt guard owns that display.
-                    # Waiting for the season check instead would leave the
-                    # takeover unreachable for up to 24 hours - i.e. most of
-                    # the NFL season. _display_rotation_cycle does not
-                    # report why it stopped, so remember it here.
-                    takeover = {'pending': False}
-
-                    def _takeover_wanted():
-                        takeover['pending'] = self._nfl_takeover_pending()
-                        # A kickoff mid-rotation also ends the cycle, so
-                        # the check above picks the game up next pass.
-                        return takeover['pending'] or (
-                            display_mode == 'auto'
-                            and (self._off_season_nfl_live()
-                                 or self._ncaab_live()
-                                 or self._nhl_live()))
-
+                    # A game starting mid-rotation ends the cycle, so the
+                    # check above picks it up on the next pass.
                     self._display_rotation_cycle(
-                        between_callback=_takeover_wanted)
-                    if takeover['pending']:
-                        print("Live NFL game - leaving off-season rotation")
-                        return
+                        between_callback=lambda: (
+                            display_mode == 'auto'
+                            and bool(self.screen_holders(with_mlb=False))))
 
                 # Skip season check when user has forced no-games mode
                 if display_mode == 'no_games':
@@ -1005,9 +985,9 @@ class OffSeasonHandler:
         if nfl_in_season:
             # MLB owns the day while its game is actually underway, so the
             # NFL slot drops to an upcoming-game card instead of live scores.
+            ranks = get_live_priority(self.config)
             force_scheduled = (
-                not self.config.get('nfl_preempt_mlb', False)
-                and self._mlb_in_progress())
+                ranks['mlb'] < ranks['nfl'] and self._mlb_in_progress())
             if force_scheduled:
                 print("MLB game in progress - showing NFL game as scheduled")
             else:
