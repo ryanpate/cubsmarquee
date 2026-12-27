@@ -447,228 +447,14 @@ class TestMlbInProgress:
         assert len(calls) == 1
 
 
-class TestPreemptGuard:
-    def _board(self, tmp_path, config, live):
-        import main as m
-        path = tmp_path / 'config.json'
-        path.write_text(json.dumps(config))
-
-        class _FakeHandler:
-            def live_nfl_display(self_inner):
-                return object() if live else None
-
-        board = m.CubsScoreboard.__new__(m.CubsScoreboard)
-        board.off_season_handler = _FakeHandler()
-        return board, str(path)
-
-    def test_preempts_when_enabled_and_nfl_is_live(self, tmp_path):
-        board, path = self._board(tmp_path, {'nfl_preempt_mlb': True}, live=True)
-        assert board._nfl_preempts(config_path=path) is True
-
-    def test_does_not_preempt_when_option_is_off(self, tmp_path):
-        board, path = self._board(
-            tmp_path, {'nfl_preempt_mlb': False}, live=True)
-        assert board._nfl_preempts(config_path=path) is False
-
-    def test_does_not_preempt_when_no_nfl_game_is_live(self, tmp_path):
-        board, path = self._board(
-            tmp_path, {'nfl_preempt_mlb': True}, live=False)
-        assert board._nfl_preempts(config_path=path) is False
-
-    def test_defaults_to_off_when_key_is_absent(self, tmp_path):
-        board, path = self._board(tmp_path, {}, live=True)
-        assert board._nfl_preempts(config_path=path) is False
-
-    def test_missing_config_file_does_not_preempt(self, tmp_path):
-        board, _ = self._board(tmp_path, {'nfl_preempt_mlb': True}, live=True)
-        assert board._nfl_preempts(
-            config_path=str(tmp_path / 'nope.json')) is False
-
-
-def _advancing_sleep(clock, sleeps):
-    """A time.sleep stub that records the request and advances a fake clock."""
-    def _sleep(seconds):
-        sleeps.append(seconds)
-        clock['t'] += seconds
-    return _sleep
-
-
-class TestPreemptDwell:
-    """Covers a Critical review finding: display_bears_info has early-return
-    paths (a failed schedule fetch returns before anything is drawn), so a
-    dead ESPN schedule endpoint plus a scoreboard still reporting 'in' would
-    spin the preempt branch at network speed with a frozen panel. The branch
-    must floor each pass."""
-
-    def _run_loop(self, monkeypatch, iterations=4):
-        import main as m
-
-        counts = {'iters': 0, 'display': 0}
-        sleeps = []
-        clock = {'t': 1000.0}
-
-        class _FakeHandler:
-            def show_live_nfl(self_inner):
-                # Returns instantly, exactly like a failed schedule fetch
-                counts['display'] += 1
-
-            def display_off_season_content(self_inner):
-                raise AssertionError('off-season path must not be reached')
-
-        class _FakeManager:
-            def clear_canvas(self_inner):
-                pass
-
-            def swap_canvas(self_inner):
-                pass
-
-            def set_status(self_inner, *a, **k):
-                pass
-
-        board = m.CubsScoreboard.__new__(m.CubsScoreboard)
-        board.manager = _FakeManager()
-        board.off_season_handler = _FakeHandler()
-
-        def count_iteration():
-            counts['iters'] += 1
-            return 'auto'
-
-        monkeypatch.setattr(m, 'needs_setup', lambda: False)
-        # Fake clock: sleeping advances time instead of spending it, so the
-        # 30s dwells are exercised without a two-minute test run.
-        monkeypatch.setattr(m.time, 'sleep', _advancing_sleep(clock, sleeps))
-        monkeypatch.setattr(m.time, 'time', lambda: clock['t'])
-        # Hard ceiling: shutdown trips after a fixed number of loop passes,
-        # so a regression fails on the assertions instead of hanging.
-        monkeypatch.setattr(
-            m, 'is_shutdown_requested', lambda: counts['iters'] > iterations)
-        monkeypatch.setattr(board, '_get_display_mode', count_iteration)
-        monkeypatch.setattr(board, '_nfl_preempts', lambda: True)
-        monkeypatch.setattr(board, 'is_off_season', lambda: (_ for _ in ()).throw(
-            AssertionError('preempt branch must own the iteration')))
-        monkeypatch.setattr(board, 'process_game_cycle', lambda: (_ for _ in ()).throw(
-            AssertionError('preempt branch must own the iteration')))
-
-        board.run()
-        return counts, sleeps
-
-    def test_instant_return_still_dwells(self, monkeypatch):
-        counts, sleeps = self._run_loop(monkeypatch, iterations=4)
-        assert counts['display'] == 5
-        # Five passes, the last cut short by shutdown; even two full dwells
-        # of 30s dwarf the 2s startup sleep, which is the only sleep a
-        # spinning branch would record.
-        assert sum(sleeps) >= 60
-
-    def test_dwell_stops_early_on_shutdown(self, monkeypatch):
-        import main as m
-        board = m.CubsScoreboard.__new__(m.CubsScoreboard)
-        sleeps = []
-        monkeypatch.setattr(m.time, 'sleep', lambda s: sleeps.append(s))
-        monkeypatch.setattr(m, 'is_shutdown_requested', lambda: True)
-        board._sleep_interruptibly(30)
-        assert sleeps == []
-
-    def test_dwell_sleeps_in_short_slices(self, monkeypatch):
-        # SIGTERM must not wait out a 30s uninterruptible block.
-        import main as m
-        board = m.CubsScoreboard.__new__(m.CubsScoreboard)
-        sleeps = []
-        clock = {'t': 1000.0}
-        monkeypatch.setattr(m.time, 'sleep', _advancing_sleep(clock, sleeps))
-        monkeypatch.setattr(m.time, 'time', lambda: clock['t'])
-        monkeypatch.setattr(m, 'is_shutdown_requested', lambda: False)
-        board._sleep_interruptibly(5)
-        assert sum(sleeps) == 5
-        assert max(sleeps) <= 1.0
-
-
 class _LoopCeiling(BaseException):
     """Escapes display_off_season_content's broad `except Exception`, so a
     loop that never returns fails the test instead of hanging the suite."""
 
 
-class TestOffSeasonTakeoverHandoff:
-    """Covers an Important review finding: display_off_season_content is a
-    while True that only returns on the once-per-day season check, so the
-    NFL takeover guard in main.py was unreachable for months at a time. The
-    rotation now aborts between segments when a takeover is pending."""
-
-    def _handler(self, monkeypatch, config, live, takeover_raises=False):
-        import off_season_handler as osh
-
-        class _FakeBears:
-            def live_game(self_inner):
-                if takeover_raises:
-                    raise AssertionError(
-                        'live_game must not be called when the flag is off')
-                return {'id': '401'} if live else None
-
-        h = osh.OffSeasonHandler.__new__(osh.OffSeasonHandler)
-        h.config = dict(config)
-        h.bears_display = _FakeBears()
-        h.last_season_check = None
-        h.season_check_interval = 86400
-        monkeypatch.setattr(h, '_load_config', lambda: dict(config))
-        return h
-
-    def _run_content(self, monkeypatch, h, season_started=False, ceiling=5):
-        """Drive display_off_season_content with a rotation stub that just
-        runs the between-segment callback, and a bounded loop count."""
-        import off_season_handler as osh
-        state = {'cycles': 0, 'season_checks': 0}
-        monkeypatch.setattr(osh.time, 'sleep', lambda s: None)
-
-        def fake_rotation(between_callback=None):
-            state['cycles'] += 1
-            if state['cycles'] > ceiling:
-                raise _LoopCeiling('off-season loop never returned')
-            if between_callback is not None:
-                between_callback()
-
-        def fake_season_check():
-            state['season_checks'] += 1
-            return season_started
-
-        monkeypatch.setattr(h, '_display_rotation_cycle', fake_rotation)
-        monkeypatch.setattr(h, '_should_check_season', lambda: True)
-        monkeypatch.setattr(h, '_check_season_started', fake_season_check)
-        h.display_off_season_content()
-        return state
-
-    def test_returns_when_a_takeover_is_pending(self, monkeypatch):
-        h = self._handler(
-            monkeypatch, {'zip_code': '60613', 'nfl_preempt_mlb': True},
-            live=True)
-        state = self._run_content(monkeypatch, h)
-        assert state['cycles'] == 1
-        # Returned on the takeover, not by waiting for the 24hr season check
-        assert state['season_checks'] == 0
-
-    def test_keeps_cycling_when_the_option_is_off(self, monkeypatch):
-        # Flag off and NFL disabled: live_game must never even be called
-        # (it is an ESPN request between every rotation segment).
-        h = self._handler(
-            monkeypatch, {'zip_code': '60613', 'nfl_preempt_mlb': False,
-                          'enable_bears': False},
-            live=True, takeover_raises=True)
-        state = self._run_content(monkeypatch, h, season_started=True)
-        assert state['cycles'] == 1
-        assert state['season_checks'] == 1
-
-    def test_keeps_cycling_when_no_nfl_game_is_live(self, monkeypatch):
-        h = self._handler(
-            monkeypatch, {'zip_code': '60613', 'nfl_preempt_mlb': True},
-            live=False)
-        state = self._run_content(monkeypatch, h, season_started=True)
-        assert state['cycles'] == 1
-        assert state['season_checks'] == 1
-
-
 class TestOffSeasonAutoNflTakeover:
     """In 'auto' the off-season loop only runs once the MLB season is over,
-    so a live NFL game gets the whole screen until it ends, with or without
-    nfl_preempt_mlb."""
+    so a live NFL game gets the whole screen until it ends."""
 
     def _handler(self, monkeypatch, config, live_checks):
         """live_checks: successive live_game() results; the last repeats."""
@@ -765,8 +551,8 @@ class TestOffSeasonAutoNflTakeover:
 
 
 class TestNflFillsIdleScreen:
-    """During the MLB season a live NFL game takes the screen whenever no
-    MLB game is on, without needing nfl_preempt_mlb."""
+    """During the MLB season, with the default ranks, a live NFL game
+    takes the screen whenever no MLB game is on."""
 
     def _handler(self, schedule, nfl_live=True, config=None):
         import off_season_handler as osh
@@ -785,6 +571,8 @@ class TestNflFillsIdleScreen:
         h.manager = _FakeManager()
         h.bears_display = _FakeBears()
         h.config = config or {}
+        h.nfl_fills_idle_screen = (
+            lambda: h.screen_holders(with_mlb=True) == ['nfl'])
         return h
 
     def test_mlb_off_day_shows_nfl(self):
@@ -820,51 +608,6 @@ class TestNflFillsIdleScreen:
         # Unknown MLB state must not blank a Cubs game for football
         h = self._handler(RuntimeError('statsapi down'))
         assert h.nfl_fills_idle_screen() is False
-
-
-class TestIdleScreenTakeover:
-    def _board(self, monkeypatch, fills):
-        import main as m
-        calls = []
-
-        class _FakeHandler:
-            def show_live_nfl(self_inner, **kwargs):
-                calls.append(kwargs)
-
-            def nfl_fills_idle_screen(self_inner):
-                return fills
-
-            def ncaab_fills_idle_screen(self_inner):
-                return False
-
-            def nhl_fills_idle_screen(self_inner):
-                return False
-
-            def mlb_game_active(self_inner):
-                return False
-
-        from unittest.mock import Mock
-        board = m.CubsScoreboard.__new__(m.CubsScoreboard)
-        board.manager = Mock()
-        board.manager.get_schedule.return_value = []
-        board.allstar_display = Mock()
-        board.allstar_display.asg_is_live.return_value = False
-        board.allstar_display.derby_is_live.return_value = False
-        board.off_season_handler = _FakeHandler()
-        monkeypatch.setattr(board, '_sleep_interruptibly', lambda s: None)
-        board.process_game_cycle()
-        return board, calls
-
-    def test_nfl_game_shown_until_final_yielding_to_mlb(self, monkeypatch):
-        board, calls = self._board(monkeypatch, fills=True)
-        assert len(calls) == 1
-        assert calls[0]['yield_to'] == board.off_season_handler.mlb_game_active
-        board.manager.get_schedule.assert_not_called()
-
-    def test_normal_cycle_when_nfl_does_not_fill(self, monkeypatch):
-        board, calls = self._board(monkeypatch, fills=False)
-        assert calls == []
-        board.manager.get_schedule.assert_called_once()
 
 
 class TestTakeoverYieldsToMlb:

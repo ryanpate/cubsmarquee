@@ -404,6 +404,8 @@ def _handler(config=None, live=False, mlb_active=False, in_season=True):
     h.hockey_display.live_game.return_value = {'id': '1'} if live else None
     h.hockey_display.has_game_within.return_value = in_season
     h.mlb_game_active = lambda on_error=True: mlb_active
+    h.nhl_fills_idle_screen = (
+        lambda: h.screen_holders(with_mlb=True) == ['nhl'])
     return h
 
 
@@ -508,12 +510,8 @@ def _off_season(monkeypatch, live):
     monkeypatch.setattr(h, '_load_config', lambda: dict(config))
     monkeypatch.setattr(osh.time, 'sleep', lambda s: None)
     shown = []
-    monkeypatch.setattr(h, '_off_season_nfl_live', lambda: 'nfl' in live)
-    monkeypatch.setattr(h, '_nfl_takeover_pending', lambda: False)
-    monkeypatch.setattr(h, '_ncaab_live', lambda: 'ncaab' in live)
-    monkeypatch.setattr(h, '_ncaab_plays_today', lambda: 'ncaab' in live)
-    monkeypatch.setattr(h, '_nhl_live', lambda: 'nhl' in live)
-    monkeypatch.setattr(h, '_nhl_plays_today', lambda: 'nhl' in live)
+    monkeypatch.setattr(h, '_sport_live', lambda sport: sport in live)
+    monkeypatch.setattr(h, '_sport_plays_today', lambda sport: sport in live)
     for sport in ('nfl', 'ncaab', 'nhl'):
         monkeypatch.setattr(
             h, f'show_live_{sport}',
@@ -536,12 +534,13 @@ def _off_season(monkeypatch, live):
     monkeypatch.setattr(h, '_display_rotation_cycle', stop)
     with pytest.raises(_Stop):
         h.display_off_season_content()
-    return shown, osh.OffSeasonHandler.SHARED_LIVE_SECONDS
+    return shown, 90
 
 
 def test_a_live_hockey_game_alone_holds_the_screen(monkeypatch):
     shown, _ = _off_season(monkeypatch, {'nhl'})
-    assert shown == [('nhl', None, True)]
+    # No other sport plays today, so nothing can take the screen from it
+    assert shown == [('nhl', None, False)]
 
 
 def test_hockey_and_football_live_together_take_turns(monkeypatch):

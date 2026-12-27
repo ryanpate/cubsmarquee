@@ -6,7 +6,7 @@ import time
 import statsapi
 from PIL import Image, ImageDraw
 from rgbmatrix import graphics
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Callable
 
 from scoreboard_config import Colors, Positions, GameConfig, TeamConfig, RGBColor, DisplayConfig, get_scroll_delay, load_user_config, create_team_gradient_background
 from retry import retry_api_call
@@ -33,27 +33,34 @@ class GameStateHandler:
         game_data: list[dict[str, Any]],
         game_index: int,
         lineup: str | None,
-        gameid: int
-    ) -> None:
-        """Display warmup/pre-game screen"""
+        gameid: int,
+        yield_to: Callable[[], bool] | None = None
+    ) -> bool:
+        """Display warmup/pre-game screen. Returns True when it stopped
+        because yield_to said another sport's game should have the screen."""
         start_time: str = self.manager.format_game_time(game_data, game_index)
-        self._display_pregame_base(
-            "WARM UP", Colors.GREEN, start_time, lineup or "", game_data, game_index, gameid)
+        return self._display_pregame_base(
+            "WARM UP", Colors.GREEN, start_time, lineup or "", game_data,
+            game_index, gameid, yield_to=yield_to)
 
     def display_delayed(
         self,
         game_data: list[dict[str, Any]],
         game_index: int,
         lineup: str | None,
-        gameid: int
-    ) -> None:
-        """Display delayed game screen with rain animation"""
+        gameid: int,
+        yield_to: Callable[[], bool] | None = None
+    ) -> bool:
+        """Display delayed game screen with rain animation. Returns True
+        when it stopped because yield_to said another sport's game should
+        have the screen."""
         start_time: str = self.manager.format_game_time(game_data, game_index)
         # Detect if the delay reason mentions rain for a more specific label
         status: str = game_data[game_index].get('status', '')
         label: str = "RAIN DELAY" if 'rain' in status.lower() else "GAME DELAY"
-        self._display_delay_animated(
-            label, start_time, lineup or "", game_data, game_index, gameid)
+        return self._display_delay_animated(
+            label, start_time, lineup or "", game_data, game_index, gameid,
+            yield_to=yield_to)
 
     def display_postponed(
         self,
@@ -160,8 +167,9 @@ class GameStateHandler:
         game_index: int,
         gameid: int,
         single_pass: bool = False,
-        scroll_text_override: str | None = None
-    ) -> None:
+        scroll_text_override: str | None = None,
+        yield_to: Callable[[], bool] | None = None
+    ) -> bool:
         """Animated delay/postponement/cancellation screen with falling rain.
 
         If scroll_text_override is provided, it's shown at the bottom instead
@@ -227,6 +235,9 @@ class GameStateHandler:
             self.manager.swap_canvas()
             time.sleep(0.03)
 
+            if yield_to is not None and yield_to():
+                return True
+
             # Split-squad rotation timeout
             if self.manager.split_squad_indicator:
                 if time.time() >= self.manager.split_squad_switch_time:
@@ -244,6 +255,7 @@ class GameStateHandler:
                 except Exception:
                     # If status check fails, keep showing the delay screen
                     pass
+        return False
 
     def _display_pregame_base(
         self,
@@ -253,8 +265,9 @@ class GameStateHandler:
         lineup: str,
         game_data: list[dict[str, Any]],
         game_index: int,
-        gameid: int
-    ) -> None:
+        gameid: int,
+        yield_to: Callable[[], bool] | None = None
+    ) -> bool:
         """Base method for pregame displays (warmup, delayed, postponed) - OPTIMIZED"""
         # Exit whenever the status changes (Delayed, In Progress, ...) so the
         # main router can pick the right screen
@@ -303,6 +316,9 @@ class GameStateHandler:
             # Use slower scroll speed for warmup readability
             time.sleep(0.03)
 
+            if yield_to is not None and yield_to():
+                return True
+
             # Exit if in split-squad mode and it's time to switch games
             if self.manager.split_squad_indicator:
                 if time.time() >= self.manager.split_squad_switch_time:
@@ -321,6 +337,7 @@ class GameStateHandler:
                 except Exception:
                     # If status check fails, keep showing the pregame screen
                     pass
+        return False
 
     def _draw_split_squad_indicator(self) -> None:
         """
@@ -418,12 +435,10 @@ class GameStateHandler:
                 game_data = self.manager.get_schedule()
                 if self._should_transition_state(game_data, game_index):
                     break
-                # A live NFL or college basketball game takes the screen
-                # while MLB is idle
+                # A live football, basketball or hockey game takes the
+                # screen while MLB is idle
                 other = getattr(self, 'off_season_handler', None)
-                if other is not None and (
-                        other.nfl_fills_idle_screen()
-                        or other.ncaab_fills_idle_screen()):
+                if other is not None and other.live_game_waiting():
                     break
 
             self.manager.draw_text(

@@ -831,6 +831,8 @@ class TestOffSeasonHooks:
         h.ncaab_display = Mock()
         h.ncaab_display.live_game.return_value = {'id': '1'} if live else None
         h.mlb_game_active = lambda on_error=True: mlb_active
+        h.ncaab_fills_idle_screen = (
+            lambda: h.screen_holders(with_mlb=True) == ['ncaab'])
         return h
 
     def test_live_game_fills_an_idle_screen(self):

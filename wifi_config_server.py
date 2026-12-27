@@ -18,7 +18,9 @@ from teams import (
     NHL_TEAMS, NHL_DIVISIONS, DEFAULT_NHL_TEAM_SLUG,
     DEFAULT_NFL_TEAM_SLUG,
     get_active_nfl_teams, get_active_ncaab_teams,
-    NCAAB_TEAMS, DEFAULT_NCAAB_TEAM_SLUG)
+    NCAAB_TEAMS, DEFAULT_NCAAB_TEAM_SLUG,
+    DEFAULT_LIVE_PRIORITY, DEFAULT_LIVE_TURN_SECONDS,
+    get_live_priority, get_live_turn_seconds)
 
 app = Flask(__name__)
 
@@ -177,7 +179,7 @@ APPLIES_LIVE_KEYS = {
     'enable_weather', 'enable_allstar', 'enable_bears', 'enable_bears_news',
     'enable_nfl_scores',
     'enable_nhl', 'enable_nhl_scores', 'enable_nhl_standings',
-    'nfl_preempt_mlb', 'enable_pga', 'enable_pga_news', 'enable_pga_facts',
+    'live_priority', 'live_turn_seconds', 'enable_pga', 'enable_pga_news', 'enable_pga_facts',
     'enable_ncaab', 'enable_ncaab_rankings', 'enable_ncaab_standings',
     'enable_ncaab_news', 'enable_ncaab_facts',
     'scroll_speed_ncaab_news', 'scroll_speed_ncaab_facts',
@@ -233,7 +235,8 @@ DEFAULT_CONFIG = {
         'enable_nhl': True,
         'enable_nhl_scores': True,
         'enable_nhl_standings': True,
-        'nfl_preempt_mlb': False,
+        'live_priority': dict(DEFAULT_LIVE_PRIORITY),
+        'live_turn_seconds': DEFAULT_LIVE_TURN_SECONDS,
         'enable_ncaab': True,
         'enable_ncaab_rankings': True,
         'enable_ncaab_standings': True,
@@ -328,6 +331,7 @@ def _normalize_team_lists(config):
 def load_config():
     """Load configuration from JSON file"""
     default_config = dict(DEFAULT_CONFIG)
+    loaded = {}
 
     try:
         if os.path.exists(CONFIG_PATH):
@@ -339,6 +343,10 @@ def load_config():
         print(f"Error loading config: {e}")
 
     _normalize_team_lists(default_config)
+    # Read from the file's own keys, not the defaults, so a config saved
+    # before the ranks existed still honours its football-first switch
+    default_config['live_priority'] = get_live_priority(loaded)
+    default_config['live_turn_seconds'] = get_live_turn_seconds(loaded)
     return default_config
 
 
@@ -990,6 +998,41 @@ HTML_TEMPLATE = """
             </details>
 
             <details class="card" open>
+                <summary>When games overlap <span class="summary-note">Which sport gets the screen</span></summary>
+                <div class="card-body">
+                    <p class="hint">When two of your teams are playing at the same time, the sport with the higher rank gets the screen. Sports with the same rank take turns. A baseball game counts from its warm-up to the last out.</p>
+                    {% for sport, label in [('mlb', 'Baseball'), ('nfl', 'Football'), ('ncaab', 'College basketball'), ('nhl', 'Hockey')] %}
+                    <div class="row">
+                        <label for="live_rank_{{ sport }}">{{ label }}</label>
+                        <div class="control">
+                            <select id="live_rank_{{ sport }}" style="width: 110px;">
+                                <option value="1">1st</option>
+                                <option value="2">2nd</option>
+                                <option value="3">3rd</option>
+                                <option value="4">4th</option>
+                            </select>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    <div class="row">
+                        <label for="live_turn_seconds">Each game’s turn lasts</label>
+                        {{ help("Only used when two sports have the same rank and both are playing. Each game stays on the screen this long, then the other one gets its turn.") }}
+                        <div class="control">
+                            <select id="live_turn_seconds" style="width: 150px;">
+                                <option value="30">30 seconds</option>
+                                <option value="45">45 seconds</option>
+                                <option value="60">1 minute</option>
+                                <option value="90">90 seconds</option>
+                                <option value="120">2 minutes</option>
+                                <option value="180">3 minutes</option>
+                                <option value="300">5 minutes</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </details>
+
+            <details class="card" open>
                 <summary>What to show <span class="summary-note">Turn screens on or off</span></summary>
                 <div class="card-body">
                     <h3 class="group">Baseball</h3>
@@ -1005,11 +1048,10 @@ HTML_TEMPLATE = """
                     {{ toggle('enable_bears', 'NFL team games', 'During football season, shows your football team’s next game or the live score.') }}
                     {{ toggle('enable_bears_news', 'NFL team news', 'Scrolls the latest news headlines about your football team.') }}
                     {{ toggle('enable_nfl_scores', 'NFL scores, every game', 'During football season, pages through the score of every NFL game this week, two games at a time.') }}
-                    {{ toggle('enable_nhl', 'Hockey team games', 'During hockey season, shows your hockey team’s next game, the live score with period, clock and shots on goal, and the final with goals by period. A live game takes the screen whenever no baseball game is on.') }}
+                    {{ toggle('enable_nhl', 'Hockey team games', 'During hockey season, shows your hockey team’s next game, the live score with period, clock and shots on goal, and the final with goals by period. A live game takes the screen; “When games overlap” above decides what happens when another sport is playing too.') }}
                     {{ toggle('enable_nhl_scores', 'NHL scores, every game', 'During hockey season, scrolls through the score of every NHL game today.') }}
                     {{ toggle('enable_nhl_standings', 'Hockey standings', 'Shows your hockey team’s division standings.') }}
-                    {{ toggle('nfl_preempt_mlb', 'Football beats baseball', 'When ON, a live football game takes over the whole screen, even during a baseball game. When OFF (the usual setting), baseball comes first.') }}
-                    {{ toggle('enable_ncaab', 'College basketball games', 'During basketball season, shows your college team’s next game, a game-day countdown, the live score and the final. A live game takes the screen whenever no baseball game is on.') }}
+                    {{ toggle('enable_ncaab', 'College basketball games', 'During basketball season, shows your college team’s next game, a game-day countdown, the live score and the final. A live game takes the screen; “When games overlap” above decides what happens when another sport is playing too.') }}
                     {{ toggle('enable_ncaab_rankings', 'College basketball rankings', 'Shows your team’s national rank and the AP Top 25.') }}
                     {{ toggle('enable_ncaab_standings', 'Conference standings', 'Shows where your college team stands in its conference.') }}
                     {{ toggle('enable_ncaab_news', 'College basketball news', 'Scrolls the latest news headlines about your college team.') }}
@@ -1510,7 +1552,19 @@ HTML_TEMPLATE = """
             document.getElementById('enable_nhl').checked = config.enable_nhl !== false;
             document.getElementById('enable_nhl_scores').checked = config.enable_nhl_scores !== false;
             document.getElementById('enable_nhl_standings').checked = config.enable_nhl_standings !== false;
-            document.getElementById('nfl_preempt_mlb').checked = config.nfl_preempt_mlb === true;
+            ['mlb', 'nfl', 'ncaab', 'nhl'].forEach(function(sport) {
+                document.getElementById('live_rank_' + sport).value =
+                    String((config.live_priority || {})[sport] || 2);
+            });
+            (function() {
+                // A length set by hand in config.json gets its own choice
+                var turn = document.getElementById('live_turn_seconds');
+                var seconds = String(config.live_turn_seconds || 90);
+                if (!Array.from(turn.options).some(function(o) { return o.value === seconds; })) {
+                    turn.add(new Option(seconds + ' seconds', seconds));
+                }
+                turn.value = seconds;
+            })();
             ['enable_ncaab', 'enable_ncaab_rankings', 'enable_ncaab_standings',
              'enable_ncaab_news', 'enable_ncaab_facts'].forEach(function(key) {
                 document.getElementById(key).checked = config[key] !== false;
@@ -1804,7 +1858,13 @@ HTML_TEMPLATE = """
                 enable_nhl: document.getElementById('enable_nhl').checked,
                 enable_nhl_scores: document.getElementById('enable_nhl_scores').checked,
                 enable_nhl_standings: document.getElementById('enable_nhl_standings').checked,
-                nfl_preempt_mlb: document.getElementById('nfl_preempt_mlb').checked,
+                live_priority: {
+                    mlb: parseInt(document.getElementById('live_rank_mlb').value),
+                    nfl: parseInt(document.getElementById('live_rank_nfl').value),
+                    ncaab: parseInt(document.getElementById('live_rank_ncaab').value),
+                    nhl: parseInt(document.getElementById('live_rank_nhl').value)
+                },
+                live_turn_seconds: parseInt(document.getElementById('live_turn_seconds').value),
                 enable_ncaab: document.getElementById('enable_ncaab').checked,
                 enable_ncaab_rankings: document.getElementById('enable_ncaab_rankings').checked,
                 enable_ncaab_standings: document.getElementById('enable_ncaab_standings').checked,
@@ -2617,7 +2677,15 @@ def save_config_route():
                 data.get('dim_end'), previous_config.get('dim_end', '07:00')),
             'dim_brightness': _clamp_brightness(
                 data.get('dim_brightness', previous_config.get('dim_brightness', 30))),
+            'live_priority': get_live_priority({'live_priority': data.get(
+                'live_priority', previous_config['live_priority'])}),
+            'live_turn_seconds': get_live_turn_seconds(
+                {'live_turn_seconds': data.get(
+                    'live_turn_seconds',
+                    previous_config['live_turn_seconds'])}),
         })
+        # The football-beats-baseball switch became a rank
+        current_config.pop('nfl_preempt_mlb', None)
 
         _normalize_team_lists(current_config)
 

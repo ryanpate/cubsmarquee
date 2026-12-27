@@ -51,7 +51,7 @@ class TestKeyClassification:
         # off_season_handler reloads config every rotation iteration.
         import wifi_config_server as wcs
         for key in ('enable_bears', 'display_mode', 'custom_message',
-                    'nfl_preempt_mlb', 'scroll_speed_bears'):
+                    'live_priority', 'scroll_speed_bears'):
             assert key in wcs.APPLIES_LIVE_KEYS
 
 

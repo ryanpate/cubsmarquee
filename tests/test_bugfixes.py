@@ -121,7 +121,7 @@ class TestSuspendedCancelledRouting:
             sb.route_by_status(game_data, 12345, status)
 
         sb.live_handler.display_game_on.assert_called_once_with(
-            game_data, 0, 12345
+            game_data, 0, 12345, yield_to=sb._mlb_gives_way
         )
 
 
