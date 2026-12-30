@@ -312,7 +312,8 @@ def test_the_live_screen_shows_score_period_and_shots():
     drawn = _texts(manager)
     assert {'3', '2', '2ND', '12:44'} <= set(drawn)
     # Chicago: 21 Flyers saves plus 3 goals; Flyers: 17 plus 2
-    assert 'SOG 24-19' in drawn
+    assert drawn.index('24') < drawn.index('19')
+    assert 'SHOTS ON GOAL' in drawn
 
 
 def test_the_final_screen_shows_the_period_box():
