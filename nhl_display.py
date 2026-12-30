@@ -385,7 +385,10 @@ class HockeyDisplay:
         key = (abbrev, size)
         if key not in self._logo_cache:
             try:
-                logo = Image.open(f'./logos/nhl/{abbrev}.png').convert('RGBA')
+                # Crests bigger than 20 px have their own folder, cut
+                # from the full-size art
+                folder = f'./logos/nhl/{size}' if size > 20 else './logos/nhl'
+                logo = Image.open(f'{folder}/{abbrev}.png').convert('RGBA')
                 if logo.size != (size, size):
                     logo = logo.resize((size, size), Image.LANCZOS)
                 flat = Image.new('RGB', logo.size, BACKGROUND)
@@ -451,25 +454,39 @@ class HockeyDisplay:
 
     def _draw_live(self, game: dict) -> None:
         self._draw_header()
-        self._draw_logo(self.team.abbrev, 2, 15)
-        self._draw_logo(game['opp_abbr'], 74, 15)
+        # 26 px crests against both edges; scores, period and clock share
+        # the 44 px between them
+        self._draw_logo(self.team.abbrev, 0, 14, size=26)
+        self._draw_logo(game['opp_abbr'], 70, 14, size=26)
         team_score, opp_score = str(game['team_score']), str(game['opp_score'])
-        # A double-digit score in the big font would run into the crest
+        # '2ND 12:44' splits in two; 'END 1ST' and 'SO' too
+        top, _, bottom = game['status'].partition(' ')
+        top_width = len(top) * Fonts.CHAR_WIDTH_TINY
+        # A double-digit score in the big font would run into the period
         if max(len(team_score), len(opp_score)) > 1:
             font, width, baseline = (
-                'standard_bold', Fonts.CHAR_WIDTH_STANDARD, 29)
+                'standard_bold', Fonts.CHAR_WIDTH_STANDARD, 26)
         else:
-            font, width, baseline = 'large_bold', Fonts.CHAR_WIDTH_LARGE, 32
+            font, width, baseline = 'large_bold', Fonts.CHAR_WIDTH_LARGE, 28
+        gap = (top_width + 1) // 2 + (1 if width < 10 else 2)
         self.manager.draw_text(
-            font, 35 - len(team_score) * width, baseline, WHITE, team_score)
-        self.manager.draw_text(font, 61, baseline, WHITE, opp_score)
-        # '2ND 12:44' stacks between the scores; 'END 1ST' and 'SO' too
-        for text, y, font in zip(game['status'].split(' ', 1), (23, 32),
-                                 ('tiny_bold', 'tiny')):
-            self._draw_centred(text, y, YELLOW, font)
+            font, 48 - gap - len(team_score) * width, baseline, WHITE,
+            team_score)
+        self.manager.draw_text(font, 48 + gap, baseline, WHITE, opp_score)
+        self._draw_centred(top, 25, YELLOW, 'tiny_bold')
+        self.manager.draw_text(
+            'standard_bold',
+            (96 - len(bottom) * Fonts.CHAR_WIDTH_STANDARD) // 2, 39,
+            YELLOW, bottom)
         if game['team_shots'] is not None and game['opp_shots'] is not None:
-            self._draw_centred(
-                f"SOG {game['team_shots']}-{game['opp_shots']}", 46, WHITE)
+            # One line the full width: each count under its own crest
+            self.manager.draw_text(
+                'tiny_bold', 1, 47, WHITE, str(game['team_shots']))
+            opp_shots = str(game['opp_shots'])
+            self.manager.draw_text(
+                'tiny_bold', 96 - len(opp_shots) * Fonts.CHAR_WIDTH_TINY, 47,
+                WHITE, opp_shots)
+            self._draw_centred('SHOTS ON GOAL', 47, GRAY)
 
     def _draw_final(self, game: dict) -> None:
         self._draw_header()
